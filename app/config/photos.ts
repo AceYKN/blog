@@ -7,7 +7,8 @@ export const photos = [
     alt: '一個人站在淺藍色的海邊',
     author: 'Winston Chen',
     source: 'https://unsplash.com/photos/a-person-stands-on-the-beach-facing-the-ocean-7kxBjm23-gE',
-    position: 'center 70%'
+    position: 'center 70%',
+    coverPosition: 'center 37%'
   },
   {
     file: 'tram',

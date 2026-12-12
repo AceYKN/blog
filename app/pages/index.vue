@@ -14,7 +14,10 @@ useSeoMeta({ title: 'AceYKN 的筆記', description: '課程筆記、課表、�
 </script>
 <template>
   <div class="home">
-    <div class="spread cover-spread"><CoverPhoto rotate /><NowPanel /></div>
+    <div class="spread cover-spread">
+      <CoverPhoto mode="random" />
+      <NowPanel />
+    </div>
     <div class="spread home-index">
       <section class="chapter-index">
         <header class="section-title">
