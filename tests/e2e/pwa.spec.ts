@@ -89,6 +89,17 @@ test.describe('AceYKN PWA', () => {
     await expect(page.locator('.schedule-day').first()).toHaveAttribute('data-schedule-date', '2027-01-11')
   })
 
+  test('resumes the article index instead of a previously visited timetable', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+    await page.goto('./schedule?view=week&week=3')
+    await waitForServiceWorker(page)
+    await page.getByRole('link', { name: '文章', exact: true }).click()
+    await expect(page.getByRole('heading', { name: '文章', exact: true })).toBeVisible()
+    await page.goto(serverBaseURL())
+    await expect(page).toHaveURL(/\/articles\/?$/)
+    await expect(page.getByRole('heading', { name: '文章', exact: true })).toBeVisible()
+  })
+
   test('resumes the weekly timetable offline without reopening course details', async ({ page, context }) => {
     await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
     await page.goto('./schedule?view=week&week=3')

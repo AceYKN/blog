@@ -1,6 +1,6 @@
 export const PWA_LAST_PAGE_KEY = 'aceykn:pwa-last-page'
 
-const sections = new Set(['/', '/schedule', '/library', '/essays', '/tech', '/projects', '/about'])
+const sections = new Set(['/', '/schedule', '/library', '/articles', '/photos', '/essays', '/tech', '/projects', '/about'])
 const localOrigin = 'https://pwa.invalid'
 
 export function normalizePwaPage(value: string | null): string | null {
