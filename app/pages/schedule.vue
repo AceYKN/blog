@@ -284,10 +284,20 @@ function normalizeRoute() {
   if (!queryMatches(query)) void router.replace({ query })
 }
 
+// Month URLs stay shareable without leaking an unrelated week into the query.
+let lastWeek: number | undefined
 function selectView(nextView: View) {
+  if (view.value === 'week') lastWeek = selectedWeek.value
   storedView.value = nextView
   if (import.meta.client) writeStorage(SCHEDULE_VIEW_KEY, nextView)
   const query = baseQueryForView(nextView)
+  if (nextView === 'week' && view.value === 'month') {
+    const month = selectedMonth.value
+    const preferred = lastWeek ?? currentTeachingWeek.value
+    const inMonth = getWeekDates(preferred).some((date) => getMonthKey(date) === month && getTeachingWeek(date))
+    const firstWeek = getTeachingWeek(month + '-01') ?? 1
+    query.week = String(inMonth ? preferred : firstWeek)
+  }
   if (!queryMatches(query)) void router.push({ query })
 }
 

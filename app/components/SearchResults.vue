@@ -23,6 +23,7 @@ const results = computed(() => {
   return searchIndex({ version: 1, documents: docs }, term.value)
 })
 async function load() {
+  term.value = props.query.trim()
   if (loading.value) return
   loading.value = true
   failed.value = false
@@ -49,7 +50,8 @@ watch(
   (value, _, cleanup) => {
     const timer = setTimeout(() => {
       term.value = value.trim()
-      void load()
+      // A pending debounce must not dismiss the retry action after a failed fetch.
+      if (!failed.value) void load()
     }, 120)
     cleanup(() => clearTimeout(timer))
   }
