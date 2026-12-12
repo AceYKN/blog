@@ -10,8 +10,11 @@ const cache = useState<Partial<Record<(typeof kinds)[number], SearchIndex>>>('fu
 const loading = ref(false)
 const failed = ref(false)
 const term = ref('')
+const pending = computed(() => loading.value || term.value !== props.query.trim())
+defineExpose({ pending, failed })
 const targets = props.notesOnly ? (['notes'] as const) : kinds
 const results = computed(() => {
+  if (pending.value) return []
   const docs = targets.flatMap(
     (kind) => cache.value[kind]?.documents || catalogue.value?.documents.filter((item) => item.kind === kind) || []
   )
@@ -59,8 +62,8 @@ watch(
 </script>
 <template>
   <div class="search-results">
-    <div v-if="loading || failed || !results.length" role="status">
-      <p v-if="loading">搜尋中…</p>
+    <div v-if="pending || failed || !results.length" role="status">
+      <p v-if="pending">搜尋中…</p>
       <p v-else-if="failed">部分搜尋資料讀取失敗。<button @click="load">重新載入</button></p>
       <p v-else-if="!results.length">找不到「{{ term }}」。試試其他關鍵字。</p>
     </div>

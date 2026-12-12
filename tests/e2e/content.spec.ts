@@ -88,6 +88,26 @@ test.describe('published content and reading', () => {
     await expect(trigger).toBeFocused()
   })
 
+  test('Enter after replacing a search opens the new first result, never the previous one', async ({ page }) => {
+    await page.goto('./')
+    await page.locator('.search-trigger').click()
+    const dialog = page.getByRole('dialog', { name: '搜尋筆記' })
+    const input = dialog.getByRole('searchbox')
+    await input.fill('Vue')
+    await expect(dialog.locator('.search-result mark').first()).toHaveText(/vue/i)
+    await expect(dialog.getByRole('status')).toHaveCount(0)
+    // Keep input and Enter in one turn so the debounce cannot finish early on a slow runner.
+    await input.evaluate((field: HTMLInputElement) => {
+      field.value = '数据库基础与关系模型'
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    })
+    await expect(page.locator('article[data-content-path]')).toHaveAttribute(
+      'data-content-path',
+      '/notes/cs/db/tutorial/01-数据库基础与关系模型'
+    )
+  })
+
   test('failed search indexes report a retryable error', async ({ page }) => {
     await page.route('**/search-*.json', (route) => route.abort())
     await page.goto('./')
