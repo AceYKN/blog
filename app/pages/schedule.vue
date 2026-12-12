@@ -21,6 +21,7 @@ import {
   getTimeslotSemesterSchedule,
   getTodayScheduleState,
   getWeekDates,
+  getWeekdayLabel,
   getWeekRangeLabel,
   weekdayNames,
   type CourseTemporalState,
@@ -238,26 +239,35 @@ function baseQueryForView(nextView: View): Record<string, string> {
   return { view: 'week', week: String(selectedWeek.value) }
 }
 
-function courseIsAvailable(courseId: string, candidateView: View, candidateWeek: number) {
-  if (candidateView === 'week') {
-    return getWeekDates(candidateWeek).some((date) => getCoursesForDate(date).some((course) => course.id === courseId))
+const selectedOccurrence = computed(() => {
+  const courseId = getQueryValue('course')
+  if (view.value !== 'week' || !courseId) return null
+  const requestedDate = getQueryValue('date')
+  let fallback: { course: Course; date: string } | null = null
+  for (const date of weekDates.value) {
+    const course = getCoursesForDate(date).find((candidate) => candidate.id === courseId)
+    if (!course) continue
+    if (date === requestedDate) return { course, date }
+    if (!fallback || getDayStatus(date).type === 'normal') fallback = { course, date }
   }
-  return false
+  return fallback
+})
+
+function courseQuery(course: Course, date: string) {
+  return getDayStatus(date).type === 'makeup' ? { course: course.id, date } : { course: course.id }
 }
 
 function buildCanonicalQuery(candidateView: View): Record<string, string> {
   const query: Record<string, string> = { view: candidateView }
-  let candidateWeek = currentTeachingWeek.value
 
   if (candidateView === 'week') {
-    candidateWeek = parseWeek(getQueryValue('week')) || currentTeachingWeek.value
-    query.week = String(candidateWeek)
+    query.week = String(selectedWeek.value)
+    const occurrence = selectedOccurrence.value
+    if (occurrence) Object.assign(query, courseQuery(occurrence.course, occurrence.date))
   } else if (candidateView === 'month') {
     query.month = getValidMonthQuery() || defaultMonth.value
   }
 
-  const courseId = getQueryValue('course')
-  if (courseId && courseIsAvailable(courseId, candidateView, candidateWeek)) query.course = courseId
   return query
 }
 
@@ -299,8 +309,8 @@ function monthOffset(offset: number) {
   }
 }
 
-function openCourse(course: Course) {
-  const query = { ...baseQueryForView(view.value), course: course.id }
+function openCourse(course: Course, date: string) {
+  const query = { ...baseQueryForView(view.value), ...courseQuery(course, date) }
   void router.push({ query })
 }
 
@@ -316,25 +326,24 @@ function handleVisibilityChange() {
   if (document.visibilityState === 'visible') refreshNow()
 }
 
-const selectedCourse = computed<Course | null>(() => {
-  const courseId = getQueryValue('course')
-  if (!courseId) return null
-  if (view.value === 'week') {
-    for (const date of weekDates.value) {
-      const course = getCoursesForDate(date).find((candidate) => candidate.id === courseId)
-      if (course) return course
-    }
-  }
-  return null
-})
-
+const selectedCourse = computed(() => selectedOccurrence.value?.course)
 const selectedCourseTimeslotGroups = computed(() => {
-  if (!selectedCourse.value) return []
-  return getTimeslotSemesterSchedule(selectedCourse.value, selectedWeek.value)
+  const occurrence = selectedOccurrence.value
+  if (!occurrence) return []
+  return getTimeslotSemesterSchedule(occurrence.course, selectedWeek.value, occurrence.date)
 })
 
 watch(
-  () => [route.query.view, route.query.week, route.query.month, route.query.course, todayKey.value, view.value, selectedWeek.value],
+  () => [
+    route.query.view,
+    route.query.week,
+    route.query.month,
+    route.query.course,
+    route.query.date,
+    todayKey.value,
+    view.value,
+    selectedWeek.value
+  ],
   () => {
     if (!isMounted.value) return
     normalizeRoute()
@@ -454,7 +463,7 @@ useSeoMeta({
               :aria-label="courseAriaLabel(date, course)"
               :style="courseStyle(course)"
               type="button"
-              @click="openCourse(course)"
+              @click="openCourse(course, date)"
             >
               <strong>{{ displayCourseText(course.title) }}</strong>
               <small class="schedule-course__room">{{ displayCourseText(course.room) }}</small>
@@ -516,14 +525,18 @@ useSeoMeta({
   </section>
 
   <ModalDialog
-    v-if="selectedCourse"
+    v-if="selectedCourse && selectedOccurrence"
     class="schedule-course-dialog"
     :label="`${displayCourseText(selectedCourse.title)} 課程詳情`"
     @close="closeCourse"
   >
     <section class="schedule-course-dialog__card" :style="courseColorStyleVars(selectedCourse, coursePalette)">
       <button class="schedule-course-dialog__close" type="button" aria-label="關閉課程詳情" @click="closeCourse">×</button>
-      <p class="eyebrow">{{ courseKindLabels[selectedCourse.kind] }} / {{ formatWeekRules(selectedCourse.weekRules) }}</p>
+      <p class="eyebrow">
+        {{ courseKindLabels[selectedCourse.kind] }} / {{ getDateLabel(selectedOccurrence.date) }}
+        {{ getWeekdayLabel(selectedOccurrence.date) }}
+        <span v-if="getDayStatus(selectedOccurrence.date).type === 'makeup'"> · 補課</span>
+      </p>
       <h2 class="schedule-course-dialog__title">
         <i class="schedule-course-dialog__dot" aria-hidden="true" />
         <span>{{ displayCourseText(selectedCourse.title) }}</span>
@@ -551,7 +564,7 @@ useSeoMeta({
           <dd>{{ displayCourseText(selectedCourse.teacher) }}</dd>
         </div>
         <div>
-          <dt>週次</dt>
+          <dt>原定週次</dt>
           <dd>{{ formatWeekRules(selectedCourse.weekRules) }}</dd>
         </div>
         <div v-if="selectedCourse.courseCode">
@@ -590,7 +603,12 @@ useSeoMeta({
       <section v-if="selectedCourseTimeslotGroups.length" class="schedule-course-dialog__timeslot" aria-label="本節次其他週安排">
         <h3>本節次其他週安排</h3>
         <ul class="schedule-course-dialog__timeslot-list">
-          <li v-for="group in selectedCourseTimeslotGroups" :key="group.weekLabel" class="schedule-course-dialog__timeslot-group">
+          <li v-for="group in selectedCourseTimeslotGroups" :key="group.dates[0]" class="schedule-course-dialog__timeslot-group">
+            <p v-if="!group.entries.length" class="schedule-course-dialog__timeslot-meta">
+              {{ group.weekLabel }} ·
+              <template v-if="group.status.type === 'holiday'">{{ getDateLabel(group.dates[0]!) }} {{ group.status.label }}</template>
+              <template v-else>本節次無課</template>
+            </p>
             <div
               v-for="entry in group.entries"
               :key="entry.id"
@@ -599,8 +617,12 @@ useSeoMeta({
             >
               <i class="schedule-course-dialog__timeslot-dot" aria-hidden="true" />
               <div class="schedule-course-dialog__timeslot-content">
-                <p class="schedule-course-dialog__timeslot-weeks" :class="{ active: group.containsSelectedWeek }">
-                  {{ group.weekLabel }}<span v-if="group.containsSelectedWeek"> · 當前</span>
+                <p class="schedule-course-dialog__timeslot-weeks" :class="{ active: group.isSelected && entry.id === selectedCourse.id }">
+                  {{ group.weekLabel
+                  }}<span v-if="group.status.type === 'makeup'">
+                    · {{ getDateLabel(group.dates[0]!) }} {{ getWeekdayLabel(group.dates[0]!) }}補課（原
+                    {{ getDateLabel(group.status.lessonDate) }}）</span
+                  ><span v-if="group.isSelected && entry.id === selectedCourse.id"> · 當前</span>
                 </p>
                 <strong>
                   {{ displayCourseText(entry.title) }}

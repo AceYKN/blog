@@ -184,29 +184,53 @@ describe('schedule time states', () => {
     expect(getCurrentTimeMarker(21 * 60 + 51)).toBeNull()
   })
 
-  it('groups timeslot arrangements across the semester and marks the selected week', () => {
-    const tuesdayNetworks = courses.find((course) => course.id === 'computer-networks-early')!
-    const networkGroups = getTimeslotSemesterSchedule(tuesdayNetworks, 3)
+  it('separates holidays, moved lessons, unoccupied weeks and changes of teacher', () => {
+    const networks = courses.find((course) => course.id === 'computer-networks-early')!
+    const groups = getTimeslotSemesterSchedule(networks, 3)
     expect(
-      networkGroups.map((group) => ({ label: group.weekLabel, current: group.containsSelectedWeek, ids: group.entries.map((e) => e.id) }))
+      groups.map(({ weekLabel, entries, isSelected, status }) => [weekLabel, entries.map((e) => e.id), isSelected, status.type])
     ).toEqual([
-      { label: '第 1–9 週', current: true, ids: ['computer-networks-early'] },
-      { label: '第 10–18 週', current: false, ids: ['computer-networks-late'] }
+      ['第 1–5、7–9 週', ['computer-networks-early'], true, 'normal'],
+      ['第 6 週', [], false, 'holiday'],
+      ['第 6 週', ['computer-networks-early'], false, 'makeup'],
+      ['第 10–18 週', ['computer-networks-late'], false, 'normal'],
+      ['第 19–20 週', [], false, 'normal']
     ])
+    expect(groups[2]).toMatchObject({ dates: ['2026-10-10'], status: { lessonDate: '2026-10-06' } })
 
-    const tuesdayMining = courses.find((course) => course.id === 'web-mining-tuesday')!
-    const miningGroups = getTimeslotSemesterSchedule(tuesdayMining, 9)
-    expect(miningGroups.map((group) => ({ label: group.weekLabel, current: group.containsSelectedWeek }))).toEqual([
-      { label: '第 1–8、10–18 週', current: false },
-      { label: '第 9 週', current: true }
-    ])
+    const mining = courses.find((course) => course.id === 'web-mining-tuesday-week9')!
+    const miningGroups = getTimeslotSemesterSchedule(mining, 9)
+    expect(miningGroups.filter((group) => group.isSelected)).toMatchObject([{ weekLabel: '第 9 週', entries: [mining] }])
+    const management = courses.find((course) => course.id === 'it-project-management-thursday')!
+    const thursdayGroups = getTimeslotSemesterSchedule(management, 3)
+    expect(thursdayGroups.find((group) => group.isSelected)?.weeks).toEqual([1, 3, 7, 9, 11, 13, 15, 17])
+    expect(thursdayGroups[1]?.weekLabel).toBe('第 2–18 週・雙週')
+  })
 
-    const thursdayManagement = courses.find((course) => course.id === 'it-project-management-thursday')!
-    const thursdayGroups = getTimeslotSemesterSchedule(thursdayManagement, 3)
-    expect(thursdayGroups.map((group) => ({ label: group.weekLabel, current: group.containsSelectedWeek }))).toEqual([
-      { label: '第 1–17 週・單週', current: true },
-      { label: '第 2–18 週・雙週', current: false }
+  it('shows neither holiday Friday as a Design Patterns class', () => {
+    const uml = courses.find((course) => course.id === 'design-patterns')!
+    const groups = getTimeslotSemesterSchedule(uml, 3)
+    expect(groups.find((group) => group.isSelected)?.weekLabel).toBe('第 1–3、6–18 週')
+    expect(groups.filter((group) => group.status.type === 'holiday')).toMatchObject([
+      { dates: ['2026-09-25'], entries: [], status: { label: '中秋節放假' } },
+      { dates: ['2026-10-02'], entries: [], status: { label: '國慶節放假' } }
     ])
+  })
+
+  it('matches every course occurrence in the calendar once, even when two fall in one week', () => {
+    const dates = Array.from({ length: semester.totalWeeks }, (_, i) => getWeekDates(i + 1)).flat()
+    for (const course of courses) {
+      const occurrences = dates.filter((date) => getCoursesForDate(date).some((entry) => entry.id === course.id))
+      const groups = getTimeslotSemesterSchedule(course, 3)
+      const listed = groups.filter(({ entries }) => entries.some((entry) => entry.id === course.id)).flatMap((group) => group.dates)
+      expect(listed.sort(), course.id).toEqual(occurrences)
+    }
+    const lab = courses.find((course) => course.id === 'data-structures-lab')!
+    const groups = getTimeslotSemesterSchedule(lab, 3, '2026-09-20')
+    expect(groups.filter((group) => group.isSelected)).toMatchObject([
+      { weeks: [3], dates: ['2026-09-20'], entries: [lab], status: { type: 'makeup', lessonDate: '2026-10-05' } }
+    ])
+    expect(groups.find((group) => group.dates.includes('2026-09-14'))?.isSelected).toBe(false)
   })
 })
 

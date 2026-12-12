@@ -306,7 +306,7 @@
 }
 .schedule-course__status {
   margin-top: 0.14rem;
-  color: var(--course-accent);
+  color: var(--course-fg);
   font: 600 0.66rem/1.25 var(--font-sans);
 }
 .schedule-course--next .schedule-course__status::before {

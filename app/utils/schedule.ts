@@ -42,7 +42,9 @@ export interface TimeslotWeekGroup {
   weeks: number[]
   weekLabel: string
   entries: Course[]
-  containsSelectedWeek: boolean
+  dates: string[]
+  status: DayStatus
+  isSelected: boolean
 }
 
 const holidays: Record<string, string> = {
@@ -373,40 +375,40 @@ function formatTimeslotWeeks(weeks: number[]): string {
 }
 
 export function getTimeslotSemesterSchedule(
-  target: Pick<Course, 'day' | 'startSection' | 'endSection'>,
-  selectedWeek: number
+  target: Pick<Course, 'id' | 'day' | 'startSection' | 'endSection'>,
+  selectedWeek: number,
+  selectedDate = getDateForWeek(selectedWeek, target.day)
 ): TimeslotWeekGroup[] {
-  const groupsByKey = new Map<string, { weeks: number[]; entries: Course[] }>()
+  const groups = new Map<string, Omit<TimeslotWeekGroup, 'weekLabel' | 'isSelected'>>()
 
-  for (let week = 1; week <= semester.totalWeeks; week += 1) {
-    const entries = courses
-      .filter(
-        (course) =>
-          course.day === target.day &&
-          isCourseWeek(course, week) &&
-          course.startSection <= target.endSection &&
-          target.startSection <= course.endSection
-      )
+  // A regular and a moved lesson can have the same course ID in the same week.
+  // Group regular lessons by ID, but keep each exception on its actual date.
+  for (let date: string = semester.start; date <= semester.end; date = addDays(date, 1)) {
+    const status = getDayStatus(date)
+    const lessonDate = status.type === 'makeup' ? status.lessonDate : date
+    if (weekdayIndex(lessonDate) !== target.day) continue
+
+    const week = getTeachingWeek(date)!
+    const entries = getCoursesForDate(date)
+      .filter((course) => course.startSection <= target.endSection && target.startSection <= course.endSection)
       .sort((left, right) => left.startSection - right.startSection || left.id.localeCompare(right.id))
+    if (status.type === 'makeup' && !entries.length) continue
 
-    if (!entries.length) continue
-    const key = entries.map((entry) => entry.id).join('\0')
-    const existing = groupsByKey.get(key)
+    const key = status.type === 'normal' ? entries.map((entry) => entry.id).join('\0') : `date:${date}`
+    const existing = groups.get(key)
     if (existing) {
       existing.weeks.push(week)
+      existing.dates.push(date)
     } else {
-      groupsByKey.set(key, { weeks: [week], entries })
+      groups.set(key, { weeks: [week], dates: [date], entries, status })
     }
   }
 
-  return [...groupsByKey.values()]
-    .sort((left, right) => left.weeks[0]! - right.weeks[0]!)
-    .map(({ weeks, entries }) => ({
-      weeks,
-      weekLabel: formatTimeslotWeeks(weeks),
-      entries,
-      containsSelectedWeek: weeks.includes(selectedWeek)
-    }))
+  return [...groups.values()].map((group) => ({
+    ...group,
+    weekLabel: formatTimeslotWeeks(group.weeks),
+    isSelected: group.dates.includes(selectedDate) && group.entries.some((entry) => entry.id === target.id)
+  }))
 }
 
 export function nextClass(day: string, time: string) {

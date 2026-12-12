@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { contrastRatio } from '../../app/utils/course-colors'
 
 test.describe('AceYKN schedule', () => {
   test('shows Japanese weekdays on the home page and both calendar views', async ({ page }) => {
@@ -64,14 +65,32 @@ test.describe('AceYKN schedule', () => {
     await page.locator('[data-schedule-date="2026-09-15"] .schedule-course').filter({ hasText: '计算机网络' }).first().click()
     const networksDialog = page.locator('[role="dialog"]')
     await expect(networksDialog).toContainText('本節次其他週安排')
-    await expect(networksDialog).toContainText('第 1–9 週 · 當前')
+    await expect(networksDialog).toContainText('第 1–5、7–9 週 · 當前')
     await expect(networksDialog).toContainText('谢倩茹')
     await expect(networksDialog).toContainText('第 10–18 週')
     await expect(networksDialog).toContainText('徐丹')
     await page.getByRole('button', { name: '關閉課程詳情' }).click()
   })
 
-  test('unlocks page scrolling when browser history closes overlapping dialogs', async ({ page }) => {
+  test('shows holidays and keeps the clicked makeup lesson separate from its regular class', async ({ page }) => {
+    await page.goto('./schedule?view=week&week=3&course=design-patterns')
+    const timeslot = page.getByRole('region', { name: '本節次其他週安排' })
+    await expect(timeslot).toContainText('第 1–3、6–18 週 · 當前')
+    await expect(timeslot).toContainText('09/25 中秋節放假')
+    await expect(timeslot).toContainText('10/02 國慶節放假')
+    await expect(timeslot).toContainText('第 19–20 週 · 本節次無課')
+    await page.getByRole('button', { name: '關閉課程詳情' }).click()
+    await page.locator('[data-schedule-date="2026-09-20"] .schedule-course').filter({ hasText: '数据结构实验' }).click()
+    await expect(page).toHaveURL(/course=data-structures-lab&date=2026-09-20$/)
+    await page.reload()
+    await expect(timeslot.locator('.active')).toHaveText('第 3 週 · 09/20 日曜日補課（原 10/05） · 當前')
+    await expect(timeslot).toContainText('10/05 國慶節放假')
+    await page.getByRole('button', { name: '關閉課程詳情' }).click()
+    await page.locator('[data-schedule-date="2026-09-14"] .schedule-course').filter({ hasText: '数据结构实验' }).click()
+    await expect(timeslot.locator('.active')).toHaveText('第 1–5、7–18 週 · 當前')
+  })
+
+  test('prevents a second dialog and restores scrolling and search after history navigation', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-09-16T07:37:00.000Z'))
     await page.goto('./')
     const homeURL = page.url()
@@ -80,11 +99,18 @@ test.describe('AceYKN schedule', () => {
     await page.locator('.schedule-course').filter({ hasText: '大学语文★' }).click()
     await expect(page.locator('.schedule-course-dialog')).toBeVisible()
     await page.keyboard.press('Control+k')
-    await expect(page.locator('dialog[open]')).toHaveCount(2)
+    await expect(page.locator('dialog[open]')).toHaveCount(1)
+    await expect(page.locator('.schedule-course-dialog[open]')).toBeVisible()
+    await expect(page.locator('.search-dialog')).toHaveCount(0)
     await expect(page.locator('html')).toHaveCSS('overflow-y', 'hidden')
 
     await page.evaluate(() => history.go(-2))
     await expect(page).toHaveURL(homeURL)
+    await expect(page.locator('dialog[open]')).toHaveCount(0)
+    await expect(page.locator('html')).not.toHaveCSS('overflow-y', 'hidden')
+    await page.keyboard.press('Control+k')
+    await expect(page.locator('.search-dialog[open]')).toBeVisible()
+    await page.keyboard.press('Escape')
     await expect(page.locator('dialog[open]')).toHaveCount(0)
     await expect(page.locator('html')).not.toHaveCSS('overflow-y', 'hidden')
   })
@@ -172,6 +198,32 @@ test.describe('AceYKN schedule', () => {
     expect(geometry.markerRight).toBeLessThanOrEqual(geometry.slotsRight + 1)
     expect(geometry.markerWidth).toBeGreaterThan(geometry.slotsWidth * 0.95)
   })
+
+  for (const theme of ['light', 'dark']) {
+    test(`keeps current and next labels readable in the ${theme} theme`, async ({ page }) => {
+      await page.clock.setFixedTime(new Date('2026-09-16T07:37:00.000Z'))
+      await page.addInitScript((value) => localStorage.setItem('theme', value), theme)
+      await page.goto('./schedule?view=week&week=3')
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      const labels = page.locator('.schedule-course__status')
+      await expect(labels).toHaveText(['正在上课', '下一节'])
+      const colors = await labels.evaluateAll((elements) => {
+        const toHex = (rgb: string) => {
+          const channels = rgb.match(/^rgb\((\d+), (\d+), (\d+)\)$/)
+          if (!channels) throw new Error(`Expected opaque RGB color, received ${rgb}`)
+          return channels
+            .slice(1)
+            .map((n) => Number(n).toString(16).padStart(2, '0'))
+            .join('')
+        }
+        return elements.map((label) => ({
+          text: toHex(getComputedStyle(label).color),
+          background: toHex(getComputedStyle(label.closest('.schedule-course')!).backgroundColor)
+        }))
+      })
+      for (const { text, background } of colors) expect(contrastRatio(background, text)).toBeGreaterThanOrEqual(4.5)
+    })
+  }
 
   test('keeps month course dots and shows five weekdays before horizontal scrolling on mobile', async ({ page }) => {
     await page.goto('./schedule?view=month&month=2026-09')

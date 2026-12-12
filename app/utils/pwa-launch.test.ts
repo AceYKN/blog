@@ -11,6 +11,7 @@ describe('remembered PWA pages', () => {
 
   it('drops the transient course dialog from remembered schedule pages', () => {
     expect(normalizePwaPage('/schedule?view=week&week=3&course=college-chinese')).toBe('/schedule?view=week&week=3')
+    expect(normalizePwaPage('/schedule?view=week&week=3&course=data-structures-lab&date=2026-09-20')).toBe('/schedule?view=week&week=3')
   })
 
   it.each([null, '', 'https://example.com/schedule', '//example.com/schedule', '/\\example.com/schedule', '/schedule\n'])(
