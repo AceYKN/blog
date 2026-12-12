@@ -4,26 +4,56 @@ export type TocItem = { id: string; text: string; depth: number }
 export function useArticleToc() {
   const toc = ref<TocItem[]>([])
   const activeId = ref('')
-  let observer: IntersectionObserver | undefined
+  let headings: HTMLElement[] = []
+  let observer: ResizeObserver | undefined
+  let frame = 0
+  let disposed = false
+
+  function syncSection() {
+    frame = 0
+    // Match fragment navigation's offset, including the taller mobile header.
+    // Locate the last heading at the reading edge even after a jump over many sections.
+    const root = document.documentElement
+    const style = getComputedStyle(root)
+    const anchor = Number.parseFloat(style.scrollPaddingTop) || 0
+    // Manual scrolling need not align a heading exactly to the anchor. Allow one line.
+    const edge = anchor + (Number.parseFloat(style.lineHeight) || 24) + 4
+    let low = 0
+    let high = headings.length
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2)
+      if (headings[mid]!.getBoundingClientRect().top <= edge) low = mid + 1
+      else high = mid
+    }
+    let current = headings[Math.max(0, low - 1)]
+    // At the bottom a short last section may never reach the reading edge.
+    if (window.scrollY > 0 && window.scrollY + window.innerHeight >= root.scrollHeight - 1) {
+      const target = document.querySelector<HTMLElement>('.prose :target')
+      current = target && headings.includes(target) && target.getBoundingClientRect().top >= anchor - 1 ? target : headings.at(-1)
+    }
+    activeId.value = current?.id || ''
+  }
+
+  function scheduleSync() {
+    if (!frame) frame = requestAnimationFrame(syncSection)
+  }
 
   onMounted(async () => {
     await nextTick()
-    const headings = [...document.querySelectorAll<HTMLElement>('.prose h2, .prose h3, .prose h4')]
-    toc.value = headings
-      .map((heading) => ({ id: heading.id, text: heading.textContent?.trim() || '', depth: Number(heading.tagName.slice(1)) }))
-      .filter((item) => item.id && item.text)
-    activeId.value = toc.value[0]?.id || ''
-
-    observer = new IntersectionObserver(
-      (observations) => {
-        const visible = observations
-          .filter((item) => item.isIntersecting)
-          .sort((left, right) => left.boundingClientRect.top - right.boundingClientRect.top)
-        if (visible[0]?.target.id) activeId.value = visible[0].target.id
-      },
-      { rootMargin: '-18% 0px -70% 0px', threshold: 0 }
+    if (disposed) return
+    const prose = document.querySelector<HTMLElement>('.reader-layout .prose')
+    if (!prose) return
+    headings = [...prose.querySelectorAll<HTMLElement>('h2[id], h3[id], h4[id]')].filter(
+      (heading) => heading.id && heading.textContent?.trim()
     )
-    headings.forEach((heading) => observer?.observe(heading))
+    if (!headings.length) return
+    toc.value = headings.map((heading) => ({ id: heading.id, text: heading.textContent!.trim(), depth: Number(heading.tagName.slice(1)) }))
+    observer = new ResizeObserver(scheduleSync)
+    observer.observe(prose.closest('.reader-main') || prose)
+    window.addEventListener('scroll', scheduleSync, { passive: true })
+    window.addEventListener('resize', scheduleSync)
+    window.addEventListener('hashchange', scheduleSync)
+    scheduleSync()
   })
 
   watch(activeId, async (id) => {
@@ -38,6 +68,13 @@ export function useArticleToc() {
     }
   })
 
-  onBeforeUnmount(() => observer?.disconnect())
+  onBeforeUnmount(() => {
+    disposed = true
+    observer?.disconnect()
+    window.removeEventListener('scroll', scheduleSync)
+    window.removeEventListener('resize', scheduleSync)
+    window.removeEventListener('hashchange', scheduleSync)
+    cancelAnimationFrame(frame)
+  })
   return { toc, activeId }
 }

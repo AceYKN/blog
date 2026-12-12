@@ -121,6 +121,41 @@ test.describe('published content and reading', () => {
     await expect.poll(() => heading.evaluate((element) => Math.abs(element.getBoundingClientRect().top))).toBeLessThan(250)
   })
 
+  for (const width of [320, 390, 1280]) {
+    test(`article navigation follows long jumps and keeps keyboard focus at ${width}px`, async ({ page }) => {
+      const mobile = width <= 900
+      await page.setViewportSize({ width, height: 820 })
+      await page.emulateMedia({ reducedMotion: width === 390 ? 'reduce' : 'no-preference' })
+      await page.goto(`./${notePath}`)
+      const menu = page.locator('.mobile-toc')
+      const toc = page.locator(mobile ? '.mobile-toc .toc' : '.reader-layout > .toc')
+      if (mobile) {
+        await expect(menu).toHaveJSProperty('open', false)
+        await menu.locator('summary').click()
+      }
+      const links = toc.locator('a')
+      const link = links.nth(5)
+      const hash = (await link.getAttribute('href'))!
+      const heading = page.locator('.prose :is(h2,h3,h4)[id]').nth(5)
+      await link.focus()
+      await link.press('Enter')
+      await expect.poll(() => decodeURIComponent(new URL(page.url()).hash)).toBe(hash)
+      if (mobile) await expect(menu).toHaveJSProperty('open', false)
+      await expect(heading).toBeFocused()
+      await expect(link).toHaveAttribute('aria-current', 'location')
+      const header = await page.locator('.site-header').boundingBox()
+      await expect.poll(() => heading.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(header!.height)
+      for (const index of [20, 2]) {
+        await page
+          .locator('.prose :is(h2,h3,h4)[id]')
+          .nth(index)
+          .evaluate((el) => window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - 120))
+        await expect(links.nth(index)).toHaveAttribute('aria-current', 'location')
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    })
+  }
+
   test('mobile long code and equations do not widen the document', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     for (const path of [notePath, 'notes/cs/os/note/chap2', 'notes/math/ode/3-2&4-1 HW']) {
@@ -128,6 +163,21 @@ test.describe('published content and reading', () => {
       await expect(page.locator('.prose')).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     }
+    // On the narrowest screen the whole equation must remain reachable, not clipped.
+    await page.setViewportSize({ width: 320, height: 844 })
+    await page.evaluate(() => document.fonts.ready)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    const canPan = await page.locator('.prose p:has(> .katex)').evaluateAll((paragraphs) => {
+      const wide = paragraphs.filter((p) => p.scrollWidth > p.clientWidth + 8)
+      return (
+        wide.length > 0 &&
+        wide.every((p) => {
+          p.scrollLeft = p.scrollWidth
+          return p.scrollLeft + p.clientWidth >= p.scrollWidth - 1
+        })
+      )
+    })
+    expect(canPan).toBe(true)
   })
 
   test('continue reading preserves Chinese document URLs', async ({ page }) => {
