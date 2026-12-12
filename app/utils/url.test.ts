@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { absoluteSiteUrl, withBasePath } from './url'
+import { absoluteSiteUrl, contentSlug, entryPath, storyName, withBasePath } from './url'
+
+describe('reading links', () => {
+  it('reuses the prerendered payload when the static host appends a slash', () => {
+    expect(contentSlug(['code', 'vue', '01-js-from-zero', ''])).toBe('code/vue/01-js-from-zero')
+    expect(contentSlug('my-article/')).toBe('my-article')
+  })
+
+  it('matches direct and in-app paths for the same note', () => {
+    const path = '/notes/數學/代數'
+    const direct = encodeURI(path) + '/'
+    expect(entryPath(direct)).toBe(path)
+    expect(storyName(direct)).toBe(storyName(path))
+  })
+
+  it('preserves literal percent signs', () => {
+    expect(entryPath('/notes/100%/')).toBe('/notes/100%')
+  })
+})
 
 describe('withBasePath', () => {
   it('keeps root deployments at the domain root', () => {

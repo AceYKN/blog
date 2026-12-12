@@ -29,12 +29,13 @@ export function useArticleToc() {
   watch(activeId, async (id) => {
     if (!id) return
     await nextTick()
-    const activeLink = document.querySelector<HTMLAnchorElement>('.toc a.active')
-    activeLink?.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-      block: 'nearest',
-      inline: 'nearest'
-    })
+    const activeLink = document.querySelector<HTMLElement>('.reader-layout > .toc a.active')
+    const container = activeLink?.parentElement
+    if (activeLink && container?.clientHeight) {
+      const y = activeLink.offsetTop
+      if (y < container.scrollTop || y + activeLink.offsetHeight > container.scrollTop + container.clientHeight)
+        container.scrollTop = y - container.clientHeight / 2
+    }
   })
 
   onBeforeUnmount(() => observer?.disconnect())

@@ -22,9 +22,7 @@ const breadcrumb = () => ({
     }
   ]
 })
-const slug = computed(() =>
-  (Array.isArray(route.params.slug) ? route.params.slug.filter(Boolean).join('/') : route.params.slug || '').replace(/\/+$/, '')
-)
+const slug = computed(() => contentSlug(route.params.slug))
 const {
   data: entry,
   status,
@@ -99,13 +97,16 @@ useHead(() => {
   <article v-if="note" class="reader-layout" :data-content-path="entryUrl(note)">
     <div class="reader-main">
       <header class="reader-header">
-        <p class="eyebrow">原文筆記</p>
-        <CourseNavigation :entry="note" show-jump />
-        <h1>{{ entryTitle(note) }}</h1>
+        <div class="chapter-tools"><CourseNavigation :entry="note" show-jump /></div>
+        <h1 :style="{ viewTransitionName: storyName(route.path) }">{{ entryTitle(note) }}</h1>
         <div v-if="metadata" class="article-meta">
-          <time>Last Updated · {{ lastUpdated }}</time
-          ><a :href="repositoryEditUrl(metadata.githubPath)" target="_blank" rel="noreferrer">在 GitHub 編集 ↗</a>
+          <time>更新於 {{ lastUpdated }}</time
+          ><a :href="repositoryEditUrl(metadata.githubPath)" target="_blank" rel="noreferrer">在 GitHub 編輯 ↗</a>
         </div>
+        <details v-if="toc.length" class="mobile-toc">
+          <summary>文章目錄</summary>
+          <ArticleToc :toc="toc" :active-id="activeId" />
+        </details>
       </header>
       <ContentRenderer v-if="renderedNote" :value="renderedNote" class="prose">
         <template #empty>
@@ -115,16 +116,10 @@ useHead(() => {
       <ContentEnhancements />
       <CourseNavigation :entry="note" :show-breadcrumbs="false" />
     </div>
-    <aside v-if="toc.length" class="toc" aria-label="文章目次">
-      <p>目次</p>
-      <a v-for="item in toc" :key="item.id" :class="[{ active: activeId === item.id }, `depth-${item.depth}`]" :href="`#${item.id}`">{{
-        item.text
-      }}</a>
-    </aside>
+    <ArticleToc v-if="toc.length" :toc="toc" :active-id="activeId" />
   </article>
   <section v-else class="content-shelf">
-    <p class="eyebrow">COURSE NOTE</p>
-    <h1>{{ status === 'pending' ? '筆記を開いています…' : '找不到這篇筆記' }}</h1>
+    <h1>{{ status === 'pending' ? '載入筆記中…' : '找不到這篇筆記' }}</h1>
     <p class="empty-note">{{ status === 'pending' ? '正在讀取原始筆記資料。' : '請從課程筆記頁重新選擇，或確認網址是否正確。' }}</p>
     <NuxtLink v-if="status !== 'pending'" to="/library">返回課程筆記</NuxtLink>
   </section>

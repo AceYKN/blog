@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { entryTitle, sectionFor, sourcePath, type LibraryEntry } from '~/utils/library'
+import { sectionFor, sourcePath, type LibraryEntry } from '~/utils/library'
 import type { SearchDocument, SearchIndex } from '~/utils/search'
 import catalogue from '~/data/content-catalogue.json'
 import { compareContentOrder } from '../../lib/content-identity.mjs'
@@ -36,23 +36,14 @@ const filteredCourseNotes = computed(() => {
 watch(path, () => {
   query.value = ''
 })
-const crumbs = computed(() => {
-  const parts = path.value.split('/')
-  return parts.slice(0, -1).map((part, index) => ({ label: part.replace(/[-_]/g, ' '), to: index === 0 ? '/library' : undefined }))
-})
 </script>
-
 <template>
-  <nav v-if="showBreadcrumbs" class="breadcrumbs" aria-label="麵包屑">
-    <NuxtLink to="/library">課程筆記</NuxtLink
-    ><span v-for="crumb in crumbs" :key="crumb.label"
-      >/ <NuxtLink v-if="crumb.to" :to="crumb.to">{{ crumb.label }}</NuxtLink
-      ><span v-else>{{ crumb.label }}</span></span
-    ><span>/ {{ entryTitle(entry) }}</span>
-  </nav>
+  <NuxtLink v-if="showBreadcrumbs" class="breadcrumbs" :to="{ path: '/library', query: { course: path.split('/')[0] } }"
+    >課程筆記&emsp;/&emsp;{{ sectionFor(entry) }}</NuxtLink
+  >
   <details v-if="showJump && courseNotes.length" class="course-jump">
     <summary>
-      <span>本課程筆記</span><small>{{ sectionFor(entry) }} · {{ courseNotes.length }} 篇</small>
+      <span>章節&emsp;{{ courseNotes.length }} 篇</span>
     </summary>
     <div class="course-jump__body">
       <label class="course-jump__search"
@@ -61,18 +52,18 @@ const crumbs = computed(() => {
       <div class="course-jump__list">
         <NuxtLink
           v-for="document in filteredCourseNotes"
-          :key="document.id"
+          :key="document.url"
           :to="document.url"
-          :class="{ active: document.url === current?.url }"
-          :aria-current="document.url === current?.url ? 'page' : undefined"
-          ><strong>{{ document.title }}</strong
-          ><small>{{ document.path }}</small></NuxtLink
+          :prefetch="false"
+          :class="{ active: document.path === path }"
+          :aria-current="document.path === path ? 'page' : undefined"
+          ><strong>{{ document.title }}</strong></NuxtLink
         >
         <p v-if="!filteredCourseNotes.length" class="empty-note">找不到符合的筆記。</p>
       </div>
     </div>
   </details>
-  <nav v-if="previous || next" class="course-pagination" aria-label="本課程章節導覽">
+  <nav v-if="!showJump && (previous || next)" class="course-pagination" aria-label="本課程章節導覽">
     <NuxtLink v-if="previous" :to="previous.url"
       ><small>← 上一頁</small><strong>{{ previous.title }}</strong></NuxtLink
     >

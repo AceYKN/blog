@@ -1,0 +1,325 @@
+.reading-progress {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  transform-origin: left;
+  background: var(--blue);
+}
+.reader-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 44rem) minmax(0, 14rem);
+  justify-content: center;
+  gap: clamp(2rem, 7vw, 6rem);
+  padding-top: clamp(2rem, 5vw, 4rem);
+}
+.reader-layout:not(:has(.toc)) {
+  grid-template-columns: minmax(0, 44rem);
+}
+.reader-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reader-header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.4rem;
+}
+.reader-header h1 {
+  font-size: clamp(1.85rem, 3.6vw, 2.6rem);
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0.9rem 0;
+  text-wrap: pretty;
+  width: fit-content;
+}
+.article-meta {
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.reader-path {
+  margin-bottom: 1.1rem;
+  color: var(--muted);
+}
+.reader-header .tag-list {
+  gap: 1rem;
+  margin-top: 0.7rem;
+  font-size: 0.87rem;
+}
+.breadcrumbs,
+.course-jump,
+.chapter-tools {
+  font-size: 0.9rem;
+  color: var(--blue);
+}
+.chapter-tools {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.course-jump[open] {
+  width: 100%;
+}
+.course-jump__body {
+  padding: 0.5rem 1rem;
+  background: var(--wash);
+  margin-top: 0.5rem;
+}
+.course-jump__search input {
+  border-bottom: 1px solid var(--line);
+}
+.course-jump__list {
+  max-height: 16rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.course-jump__list a {
+  display: block;
+  padding: 0.5rem 0;
+  color: var(--ink);
+}
+.course-jump__list a.active {
+  color: var(--blue);
+}
+.course-pagination {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+  margin-top: 3rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.course-pagination a:last-child {
+  text-align: right;
+}
+.course-pagination strong {
+  display: block;
+  margin-top: 0.5rem;
+  font-weight: 500;
+}
+.toc {
+  position: sticky;
+  top: 7rem;
+  align-self: start;
+  max-height: calc(100svh - 9rem);
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  font-size: 0.89rem;
+  color: var(--muted);
+}
+.toc p {
+  margin-bottom: 1rem;
+  color: var(--ink);
+}
+.toc a {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 0.25rem 0.8rem;
+  border-left: 1px solid var(--line);
+  transition: color 0.18s;
+}
+.toc .depth-3 {
+  padding-left: 1.6rem;
+}
+.toc .depth-4 {
+  padding-left: 2.4rem;
+}
+.toc .active {
+  color: var(--blue);
+  border-color: currentColor;
+}
+.mobile-toc {
+  display: none;
+}
+.prose {
+  --surface-code: var(--wash);
+  --code-border: var(--line);
+  --code-ink: var(--ink);
+  --inline-code: var(--wash);
+  --quote-ink: var(--muted);
+  --table-head: var(--wash);
+  --font-mono: var(--mono);
+  --moss: var(--blue);
+  --vermilion: var(--blue);
+  padding-top: 0.5rem;
+  font-size: 1.075rem;
+  line-height: 1.9;
+}
+.prose h2 {
+  font-size: 1.65rem;
+  margin: 2.7rem 0 1rem;
+}
+.prose h3 {
+  font-size: 1.36rem;
+  margin: 2rem 0 0.8rem;
+}
+.prose h4 {
+  margin: 1.4rem 0 0.6rem;
+}
+.prose p {
+  margin: 1.1rem 0;
+}
+.prose a {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.prose :is(h2, h3, h4) a {
+  color: inherit;
+  text-decoration: none;
+}
+.prose strong {
+  font-family: inherit;
+}
+.prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
+}
+.prose :is(ul, ol) {
+  padding-left: 1.45em;
+}
+@media (max-width: 900px) {
+  .reader-layout {
+    grid-template-columns: minmax(0, 44rem);
+    padding-top: 1.5rem;
+  }
+  .reader-layout > .toc {
+    display: none;
+  }
+  .mobile-toc {
+    display: block;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+  }
+  .mobile-toc .toc {
+    position: static;
+    max-height: 16rem;
+    margin-top: 0.7rem;
+  }
+  .mobile-toc .toc p {
+    display: none;
+  }
+}
+
+.prose pre {
+  position: relative;
+  overflow: auto;
+  margin: 1.7rem 0;
+  padding: 2.8rem 1.2rem 1.2rem;
+  border: 1px solid var(--code-border);
+  background: var(--surface-code);
+  color: var(--code-ink);
+  font: 0.92rem/1.65 var(--font-mono);
+}
+.code-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.45rem 0.7rem;
+  border-bottom: 1px solid var(--code-border);
+  color: var(--moss);
+  font: 0.8rem var(--font-mono);
+}
+.code-copy {
+  padding: 0.12rem 0.35rem;
+  border: 1px solid var(--code-border);
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.mermaid-diagram {
+  overflow: auto;
+  margin: 1.7rem 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  background: var(--surface-code);
+  color: var(--code-ink);
+}
+:root[data-theme='dark'] .mermaid-diagram {
+  border-color: var(--code-border);
+}
+.mermaid-diagram svg {
+  display: block;
+  min-width: 28rem;
+  max-width: 100%;
+  margin: auto;
+}
+.prose code {
+  font-family: var(--font-mono);
+}
+.prose pre code .line {
+  display: block;
+  min-height: 1.65em;
+  padding-left: 3.1em;
+  position: relative;
+}
+.prose pre code .line::before {
+  position: absolute;
+  left: 0;
+  width: 2.2em;
+  color: color-mix(in srgb, var(--muted) 70%, transparent);
+  content: attr(line);
+  text-align: right;
+  user-select: none;
+}
+.prose pre code .line.highlighted {
+  margin-inline: -1.2rem;
+  padding-right: 1.2rem;
+  padding-left: 4.3em;
+  background: color-mix(in srgb, var(--mark) 35%, transparent);
+}
+.prose :not(pre) > code {
+  padding: 0.08rem 0.28rem;
+  background: var(--inline-code);
+}
+.prose blockquote {
+  margin: 2rem 0;
+  padding: 1rem 0 1rem 1.2rem;
+  border-left: 2px solid var(--vermilion);
+  color: var(--quote-ink);
+}
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.8rem auto;
+  border: 1px solid var(--line);
+}
+.prose hr {
+  margin: 3rem 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.prose table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.prose th {
+  background: var(--table-head);
+}
+.prose :is(th, td) {
+  min-width: 7rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.prose details {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+}
+.prose mark {
+  background: var(--mark);
+}

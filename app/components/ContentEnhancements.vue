@@ -76,8 +76,12 @@ async function enhance(root: ParentNode = document) {
     copy.className = 'code-copy'
     copy.textContent = '複製'
     copy.addEventListener('click', async () => {
-      await navigator.clipboard.writeText(code.textContent || '')
-      copy.textContent = '已複製'
+      try {
+        await navigator.clipboard.writeText(code.textContent || '')
+        copy.textContent = '已複製'
+      } catch {
+        copy.textContent = '複製失敗'
+      }
       window.setTimeout(() => (copy.textContent = '複製'), 1400)
     })
     header.append(label, copy)

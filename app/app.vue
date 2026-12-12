@@ -56,7 +56,7 @@ if (cloudflareBeaconToken) {
 </script>
 
 <template>
-  <NuxtLayout>
-    <NuxtPage />
-  </NuxtLayout>
+  <SiteShell
+    ><NuxtLayout> <NuxtPage /> </NuxtLayout
+  ></SiteShell>
 </template>

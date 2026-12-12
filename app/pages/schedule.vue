@@ -366,7 +366,6 @@ useSeoMeta({
 
 <template>
   <section class="schedule-heading">
-    <p class="eyebrow">SEMESTER / 2026–2027-1</p>
     <div>
       <h1>日程</h1>
       <p>課表與校曆 · 長安校區</p>
@@ -407,7 +406,6 @@ useSeoMeta({
   <section v-if="view === 'week'" class="schedule-week" :aria-label="`第 ${selectedWeek} 教學週課表`">
     <header class="schedule-week__intro">
       <div>
-        <p class="eyebrow">TEACHING WEEK {{ String(selectedWeek).padStart(2, '0') }}</p>
         <h2>第 {{ selectedWeek }} 教學週</h2>
       </div>
       <p>{{ weekRange }}</p>

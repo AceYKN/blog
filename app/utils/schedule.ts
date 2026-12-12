@@ -399,3 +399,12 @@ export function getTimeslotSemesterSchedule(
       containsSelectedWeek: weeks.includes(selectedWeek)
     }))
 }
+
+export function nextClass(day: string, time: string) {
+  for (let date = day < semester.start ? semester.start : day; date <= semester.end; date = addDays(date, 1)) {
+    const course = getCoursesForDate(date)
+      .sort((a, b) => a.startSection - b.startSection)
+      .find((item) => date !== day || sectionTimes[item.endSection - 1]!.end > time)
+    if (course) return { date, course, start: sectionTimes[course.startSection - 1]!.start, end: sectionTimes[course.endSection - 1]!.end }
+  }
+}

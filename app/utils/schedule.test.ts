@@ -10,6 +10,7 @@ import {
   getGridRow,
   getTeachingWeek,
   getTaipeiClock,
+  nextClass,
   getTimeslotSemesterSchedule,
   getTodayScheduleState,
   isCourseWeek
@@ -195,5 +196,20 @@ describe('schedule time states', () => {
       { label: '第 1–17 週・單週', current: true },
       { label: '第 2–18 週・雙週', current: false }
     ])
+  })
+})
+
+describe('home schedule', () => {
+  it('resolves the local day across midnight', () => {
+    expect(getTaipeiClock(new Date('2026-12-12T16:05:00Z')).date).toBe('2026-12-13')
+  })
+  it('finds the next class across a weekend and during a class', () => {
+    expect(nextClass('2026-12-13', '19:40')).toMatchObject({ date: '2026-12-14', start: '08:00', end: '09:50' })
+    expect(nextClass('2026-12-14', '09:00')?.start).toBe('08:00')
+    expect(nextClass('2026-12-14', '09:50')?.start).toBe('10:10')
+  })
+  it('skips holidays and stops after the semester', () => {
+    expect(nextClass('2026-10-01', '08:00')?.date).toBe('2026-10-08')
+    expect(nextClass('2027-01-16', '08:00')).toBeUndefined()
   })
 })

@@ -1,28 +1,19 @@
 <script setup lang="ts">
 import repos from '~/data/github-projects.json'
-
-type GithubRepo = {
-  id: number
-  name: string
-  description: string | null
-  language: string | null
-  html_url: string
-  fork: boolean
-  archived: boolean
-  updated_at: string
-}
-const props = withDefaults(defineProps<{ limit?: number }>(), { limit: 12 })
-const visibleRepos = computed(() => (repos as GithubRepo[]).slice(0, props.limit))
+const props = defineProps<{ limit?: number }>()
+const visibleRepos = computed(() =>
+  props.limit ? repos.filter((repo) => repo.description && repo.name !== 'blog').slice(0, props.limit) : repos
+)
 </script>
-
 <template>
-  <div :class="['github-projects', { compact: limit <= 3 }]">
-    <a v-for="repo in visibleRepos" :key="repo.id" :href="repo.html_url" target="_blank" rel="noreferrer" class="repo-card"
-      ><span>{{ repo.language || 'Repository' }}</span
-      ><strong>{{ repo.name }}</strong>
-      <p>{{ repo.description || '暫無說明。' }}</p>
-      <small>GitHub ↗</small></a
-    >
-    <p v-if="!visibleRepos.length" class="empty-note">目前沒有可顯示的公開專案。</p>
+  <div class="github-projects">
+    <a v-for="repo in visibleRepos" :key="repo.id" :href="repo.html_url" target="_blank" rel="noreferrer">
+      <div>
+        <strong>{{ repo.name }} <small>↗</small></strong>
+        <p v-if="repo.description">{{ repo.description }}</p>
+      </div>
+      <small>{{ repo.language }}</small>
+    </a>
+    <p v-if="!visibleRepos.length">目前沒有公開的專案。</p>
   </div>
 </template>

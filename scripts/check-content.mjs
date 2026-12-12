@@ -74,6 +74,11 @@ if (scope === '--dist') {
       .replace(/&#(?:39|x27);/g, "'")
       .replace(/&lt;/g, '<')
       .replace(/&gt;/g, '>')
+  for (const path of ['', 'schedule', 'library', 'articles', 'photos', 'about', 'projects', 'tech', 'essays']) {
+    const page = await readFile(join(outputDirectory, path, 'index.html'), 'utf8')
+    if ((page.match(/<h1[\s>]/gi) || []).length !== 1 || page.includes('["NuxtError",'))
+      failures.push(`/${path}: invalid page heading or rendering error`)
+  }
   for (const { route, empty } of [...contentRoutes, ...tagRoutes.map((route) => ({ route }))]) {
     const path = decodeURIComponent(route).replace(/^\//, '')
     const candidates = [join(outputDirectory, path, 'index.html'), join(outputDirectory, `${path}.html`)]

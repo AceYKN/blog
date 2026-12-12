@@ -19,15 +19,20 @@ useSeoMeta({
 
 <template>
   <section class="content-shelf">
-    <p class="eyebrow">標籤</p>
-    <h1>#{{ tag }}</h1>
-    <div class="content-list">
-      <NuxtLink v-for="entry in matches" :key="entry.id" :to="entry.url"
-        ><strong>{{ entry.title }}</strong>
-        <p>{{ entry.description }}</p>
-        <small>{{ entry.updated.slice(0, 10) }}</small></NuxtLink
-      >
+    <header class="page-title">
+      <h1>#{{ tag }}</h1>
+      <NuxtLink to="/articles">全部文章</NuxtLink>
+    </header>
+    <div class="article-list content-list">
+      <NuxtLink v-for="entry in matches" :key="entry.id" :to="entry.url" :prefetch="false">
+        <div class="entry-meta">
+          <time>{{ entry.updated.slice(0, 10) }}</time>
+        </div>
+        <div>
+          <strong class="story-title" :style="{ viewTransitionName: storyName(entry.url) }">{{ entry.title }}</strong>
+          <p v-if="entry.description">{{ entry.description }}</p>
+        </div>
+      </NuxtLink>
     </div>
-    <p v-if="!matches.length" class="empty-note">暫時沒有這個標籤的文章。</p>
   </section>
 </template>

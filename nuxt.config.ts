@@ -5,12 +5,13 @@ const siteUrl = (process.env.NUXT_PUBLIC_SITE_URL || 'https://aceykn-blog.pages.
 const baseURL = process.env.NUXT_APP_BASE_URL || '/'
 const pwaEnabled = process.env.NUXT_PUBLIC_PWA_ENABLED !== 'false'
 const publicAsset = (path: string) => `${baseURL.endsWith('/') ? baseURL : `${baseURL}/`}${path.replace(/^\/+/, '')}`
-const sitePageRoutes = ['/', '/about', '/schedule', '/library', '/essays', '/tech', '/projects']
+const sitePageRoutes = ['/', '/photos', '/articles', '/about', '/schedule', '/library', '/essays', '/tech', '/projects']
 const canonical = (path: string) => new URL(`${siteUrl}${path}`).href
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-07-12',
   ssr: true,
+  experimental: { viewTransition: true },
   devtools: { enabled: true },
   hooks: {
     'vite:extendConfig'(config, { isClient }) {
@@ -101,7 +102,7 @@ export default defineNuxtConfig({
     prerender: {
       crawlLinks: false,
       failOnError: true,
-      routes: [...contentRoutes.map(({ route }) => route), ...tagRoutes]
+      routes: ['/notes', ...contentRoutes.map(({ route }) => route), ...tagRoutes]
     }
   },
 

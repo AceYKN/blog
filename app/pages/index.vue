@@ -1,95 +1,51 @@
 <script setup lang="ts">
-import catalogue from '~/data/content-catalogue.json'
-
-const recent = catalogue.documents
-  .filter((entry) => !/(^|\/)index$/.test(entry.path))
-  .toSorted((left, right) => right.updated.localeCompare(left.updated))
-  .slice(0, 6)
-const continueReading = useContinueReading()
-const search = ref('')
-const searchOpen = useSearchOverlay()
-const overlayQuery = useState('search-overlay-query', () => '')
-const submitSearch = () => {
-  overlayQuery.value = search.value.trim()
-  searchOpen.value = true
-}
-
-useSeoMeta({
-  title: '學習筆記、文章與工作紀錄',
-  description: '課程筆記、項目、隨筆與技術實踐，一個由 Markdown 驅動的個人站。',
-  ogTitle: 'blog — 學習筆記、文章與工作紀錄',
-  ogDescription: '課程筆記、項目、隨筆與技術實踐，一個由 Markdown 驅動的個人站。',
-  twitterCard: 'summary_large_image'
-})
+import { entryTitle, entryUrl } from '~/utils/library'
+const { data: articles } = await useArticles()
+const { data: chapters } = await useAsyncData('home-vue', () =>
+  queryCollection('notes')
+    .select('id', 'path', 'title', 'stem')
+    .where('path', 'LIKE', '/source/code/vue/0%')
+    .order('path', 'ASC')
+    .limit(4)
+    .all()
+)
+const last = useContinueReading()
+useSeoMeta({ title: 'AceYKN 的筆記', description: '課程筆記、課表、技術文章與生活隨筆。', ogTitle: 'AceYKN 的筆記' })
 </script>
-
 <template>
-  <section class="home-utilities" aria-label="現在與常用入口">
-    <NowPanel />
-    <form class="quick-search" @submit.prevent="submitSearch">
-      <label for="global-search">快速搜尋</label>
-      <div class="search-shell">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="6" />
-          <path d="m16 16 4 4" /></svg
-        ><input id="global-search" v-model="search" type="search" placeholder="搜尋本站筆記與文章" /><button
-          type="submit"
-          aria-label="搜尋"
-        >
-          ↗
-        </button>
-      </div>
-      <nav aria-label="常用連結">
-        <a href="https://github.com/AceYKN" target="_blank" rel="noreferrer" title="GitHub" aria-label="GitHub"
-          ><svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M12 3a9 9 0 0 0-2.85 17.54c.45.08.62-.19.62-.43v-1.68c-2.53.55-3.06-1.07-3.06-1.07-.41-1.05-1.01-1.33-1.01-1.33-.83-.56.06-.55.06-.55.91.06 1.4.94 1.4.94.82 1.4 2.14 1 2.66.76.08-.59.32-1 .58-1.23-2.02-.23-4.15-1.01-4.15-4.49 0-1 .36-1.8.94-2.43-.09-.23-.41-1.17.09-2.42 0 0 .77-.25 2.5.93A8.7 8.7 0 0 1 12 7.3c.77 0 1.54.1 2.27.31 1.73-1.18 2.5-.93 2.5-.93.5 1.25.18 2.19.09 2.42.58.63.94 1.43.94 2.43 0 3.49-2.13 4.26-4.16 4.49.33.28.62.81.62 1.63v2.42c0 .24.16.52.63.43A9 9 0 0 0 12 3Z"
-            /></svg
-        ></a>
-        <a href="https://codeforces.com/" target="_blank" rel="noreferrer" title="Codeforces" aria-label="Codeforces"
-          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V9m6 9V5m6 13v-7" /></svg
-        ></a>
-      </nav>
-    </form>
-  </section>
-
-  <NuxtLink v-if="continueReading" :to="continueReading.url" class="continue-reading"
-    >繼續閱讀 <strong>{{ continueReading.title }}</strong> →</NuxtLink
-  >
-
-  <section class="home-feed">
-    <header>
-      <p class="eyebrow">RECENTLY UPDATED</p>
-      <h2>最近更新</h2>
-    </header>
-    <div v-if="recent.length" class="editorial-list">
-      <NuxtLink v-for="entry in recent" :key="entry.id" :to="entry.url"
-        ><time>{{ entry.updated.slice(0, 10) }}</time
-        ><strong>{{ entry.title }}</strong
-        ><span>{{ entry.description }}</span></NuxtLink
-      >
+  <div class="home">
+    <div class="spread cover-spread"><CoverPhoto rotate /><NowPanel /></div>
+    <div class="spread home-index">
+      <section class="chapter-index">
+        <header class="section-title">
+          <h2>
+            <NuxtLink to="/library?course=code"><em>Vue</em> 學習筆記</NuxtLink>
+          </h2>
+          <NuxtLink to="/library">全部筆記</NuxtLink>
+        </header>
+        <NuxtLink v-if="last" class="resume continue-reading" :to="last.url">繼續閱讀&emsp;{{ last.title }}</NuxtLink>
+        <NuxtLink v-for="chapter in chapters" :key="chapter.id" class="chapter" :to="entryUrl(chapter)" :prefetch="false">
+          <i>{{ entryTitle(chapter).match(/^\d+/)?.[0] }}</i
+          ><span class="story-title" :style="{ viewTransitionName: storyName(entryUrl(chapter)) }">{{
+            entryTitle(chapter).replace(/^\d+\s*/, '')
+          }}</span>
+        </NuxtLink>
+      </section>
+      <section>
+        <header class="section-title">
+          <h2>最近寫的</h2>
+          <NuxtLink to="/articles">全部文章</NuxtLink>
+        </header>
+        <ArticleList v-if="articles?.length" :entries="articles.slice(0, 3)" compact />
+        <p v-else>還沒有公開的文章。</p>
+      </section>
     </div>
-    <div v-else class="editorial-empty">
-      <p>这里会按时间呈现随笔与技术文章。</p>
-      <NuxtLink to="/essays">写第一篇随笔 ↗</NuxtLink><NuxtLink to="/tech">写第一篇技术文章 ↗</NuxtLink>
-    </div>
-  </section>
-
-  <section class="home-projects">
-    <header>
-      <p class="eyebrow">GITHUB / ACEYKN</p>
-      <h2>項目</h2>
-      <NuxtLink to="/projects">查看所有公開倉庫 ↗</NuxtLink>
-    </header>
-    <GithubProjects :limit="3" />
-  </section>
-
-  <section class="about-me">
-    <div>
-      <p class="eyebrow">ABOUT ME</p>
-      <h2>嗨，我是 AceYKN。</h2>
-    </div>
-    <p>这里是我的个人空间：课程笔记、代码项目、技术实践，也留下一些生活中的想法和片刻。</p>
-    <a href="https://github.com/AceYKN" target="_blank" rel="noreferrer">GitHub / AceYKN ↗</a>
-  </section>
+    <section class="home-projects">
+      <header class="section-title">
+        <h2>專案</h2>
+        <NuxtLink to="/projects">全部專案</NuxtLink>
+      </header>
+      <GithubProjects :limit="3" />
+    </section>
+  </div>
 </template>

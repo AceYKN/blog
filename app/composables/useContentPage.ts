@@ -10,9 +10,7 @@ type ContentPageCollection = 'essays' | 'tech' | 'projects'
  */
 export async function useContentPage(collection: ContentPageCollection) {
   const route = useRoute()
-  const slug = computed(() =>
-    (Array.isArray(route.params.slug) ? route.params.slug.filter(Boolean).join('/') : route.params.slug || '').replace(/\/+$/, '')
-  )
+  const slug = computed(() => contentSlug(route.params.slug))
   const {
     data: entry,
     status,

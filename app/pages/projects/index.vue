@@ -1,18 +1,20 @@
 <script setup lang="ts">
-useSeoMeta({
-  title: '項目',
-  description: '公开仓库会自动显示在这里；点击卡片可直接前往 GitHub。',
-  ogTitle: '項目 · blog',
-  ogDescription: '公开仓库会自动显示在这里；点击卡片可直接前往 GitHub。',
-  twitterCard: 'summary_large_image'
-})
+const { data } = await useAsyncData('projects-list', () =>
+  queryCollection('projects')
+    .where('draft', '=', false)
+    .select('id', 'path', 'stem', 'title', 'description', 'date', 'updated', 'tags')
+    .order('date', 'DESC')
+    .all()
+)
+useSeoMeta({ title: '專案', description: 'AceYKN 的開源專案與開發記錄。' })
 </script>
-
 <template>
   <section class="content-shelf">
-    <p class="eyebrow">GITHUB / ACEYKN</p>
-    <h1>項目</h1>
-    <p class="project-intro">公开仓库会自动显示在这里；点击卡片可直接前往 GitHub。</p>
+    <header class="page-title">
+      <h1>專案</h1>
+      <a href="https://github.com/AceYKN" target="_blank" rel="noreferrer">GitHub ↗</a>
+    </header>
+    <ArticleList v-if="data?.length" :entries="data" />
     <GithubProjects />
   </section>
 </template>

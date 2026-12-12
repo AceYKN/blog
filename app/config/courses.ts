@@ -21,7 +21,7 @@ export const courseLabels: Record<string, string> = {
 export const topLevelLabels: Record<string, string> = {
   cs: '計算機科學',
   code: '程式設計',
-  language: '言語',
+  language: '語言',
   math: '數學'
 }
 
@@ -40,14 +40,14 @@ export const directoryLabels: Record<string, string> = {
   deutsch: 'Deutsch',
   nihongo: '日本語',
   'german-for-reading': 'German for Reading',
-  notes: 'ノート',
-  note: 'ノート',
-  notesbychap: '章節ノート',
+  notes: '筆記',
+  note: '筆記',
+  notesbychap: '章節筆記',
   review: '復習',
   review202505: '復習 2025',
   testbank: '題庫',
-  pastpapers: '過去問',
-  HW: '宿題',
+  pastpapers: '歷屆試題',
+  HW: '作業',
   tutorial: '考試導讀',
   '100+70': '100＋70 題庫'
 }

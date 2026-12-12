@@ -79,25 +79,26 @@ useSeoMeta({
   <article class="reader-layout standalone-article" :data-content-path="publicContentUrl(entry)">
     <div class="reader-main">
       <header class="reader-header">
-        <p class="eyebrow">個人站內容</p>
-        <h1>{{ entry.title }}</h1>
+        <NuxtLink class="breadcrumbs" :to="'/' + route.path.split('/')[1]">{{
+          route.path.startsWith('/tech/') ? '技術' : route.path.startsWith('/essays/') ? '隨筆' : '專案'
+        }}</NuxtLink>
+        <h1 :style="{ viewTransitionName: storyName(route.path) }">{{ entry.title }}</h1>
         <p v-if="entry.description" class="reader-path">{{ entry.description }}</p>
         <div class="article-meta">
-          <time>Last Updated · {{ entry.updated || entry.date || '—' }}</time
-          ><a v-if="githubPath" :href="repositoryEditUrl(githubPath)" target="_blank" rel="noreferrer">在 GitHub 編集 ↗</a>
+          <time>更新於 {{ entry.updated || entry.date || '—' }}</time
+          ><a v-if="githubPath" :href="repositoryEditUrl(githubPath)" target="_blank" rel="noreferrer">在 GitHub 編輯 ↗</a>
         </div>
         <div v-if="entry.tags?.length" class="tag-list">
           <NuxtLink v-for="tag in entry.tags" :key="tag" :to="`/tags/${encodeURIComponent(tag)}`">#{{ tag }}</NuxtLink>
         </div>
+        <details v-if="toc.length" class="mobile-toc">
+          <summary>文章目錄</summary>
+          <ArticleToc :toc="toc" :active-id="activeId" />
+        </details>
       </header>
       <ContentRenderer :value="renderedEntry" class="prose" />
       <ContentEnhancements />
     </div>
-    <aside v-if="toc.length" class="toc" aria-label="文章目次">
-      <p>目次</p>
-      <a v-for="item in toc" :key="item.id" :class="[{ active: activeId === item.id }, `depth-${item.depth}`]" :href="`#${item.id}`">{{
-        item.text
-      }}</a>
-    </aside>
+    <ArticleToc v-if="toc.length" :toc="toc" :active-id="activeId" />
   </article>
 </template>

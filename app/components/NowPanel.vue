@@ -1,135 +1,115 @@
 <script setup lang="ts">
 import { site } from '~/config/site'
-
-const offset = ref(0)
-const now = ref<Date | null>(null)
-const weather = ref<{ temperature: number; label: string; location: string } | null>(null)
-let timer: number | undefined
-const current = computed(() => new Date((now.value?.getTime() || 0) + offset.value))
-const weekdayNames = ['日', '月', '火', '水', '木', '金', '土']
-const weekday = computed(
-  () =>
-    weekdayNames[
-      ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(
-        new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Taipei' }).format(current.value)
-      )
-    ] || ''
-)
-const dateText = computed(
-  () =>
-    `${new Intl.DateTimeFormat('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Taipei' }).format(current.value)}・${weekday.value}曜日`
-)
-const timeText = computed(() =>
-  new Intl.DateTimeFormat('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Taipei' }).format(current.value)
-)
-const clock = computed(() => {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-    timeZone: 'Asia/Taipei'
-  }).formatToParts(current.value)
-  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value || 0)
-  const hour = value('hour')
-  const minute = value('minute')
-  const second = value('second')
-  return { hour: hour * 30 + minute * 0.5, minute: minute * 6, second: second * 6 }
+import { getTeachingWeek, nextClass, getTaipeiClock, getDateLabel, getCoursesForDate } from '~/utils/schedule'
+const now = ref<Date>()
+const date = computed(() => (now.value ? getTaipeiClock(now.value).date : ''))
+const format = (options: Intl.DateTimeFormatOptions) => now.value?.toLocaleString('zh-TW', { ...options, timeZone: 'Asia/Taipei' })
+const clock = computed(() => format({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) || '')
+const week = computed(() => getTeachingWeek(date.value))
+const lesson = computed(() => (date.value ? nextClass(date.value, clock.value) : undefined))
+const label = computed(() => {
+  const next = lesson.value
+  if (!next) return '本學期沒有後續課程'
+  if (next.date !== date.value) return (getCoursesForDate(date.value).length ? '今天的課已結束' : '今天沒有課') + '，下一堂'
+  return next.start <= clock.value ? '上課中' : '下一堂課'
 })
-const weatherLabels: Record<number, string> = {
-  0: '晴',
-  1: '晴時多雲',
-  2: '多雲',
-  3: '陰',
-  45: '霧',
-  51: '毛毛雨',
-  61: '雨',
-  71: '雪',
-  80: '陣雨',
-  95: '雷雨'
-}
-
-async function loadWeather(latitude: number, longitude: number, location: string) {
-  try {
-    const response = await $fetch<{ current?: { temperature_2m: number; weather_code: number } }>(
-      'https://api.open-meteo.com/v1/forecast',
-      { params: { latitude, longitude, current: 'temperature_2m,weather_code', timezone: 'auto' } }
-    )
-    if (response.current)
-      weather.value = {
-        location,
-        temperature: Math.round(response.current.temperature_2m),
-        label: weatherLabels[response.current.weather_code] || '天氣'
-      }
-  } catch {
-    /* The rest of the page remains useful without weather. */
-  }
-}
-
-async function locationName(latitude: number, longitude: number) {
-  try {
-    const place = await $fetch<{ city?: string; locality?: string; principalSubdivision?: string }>(
-      'https://api.bigdatacloud.net/data/reverse-geocode-client',
-      { params: { latitude, longitude, localityLanguage: 'zh' } }
-    )
-    return place.city || place.locality || place.principalSubdivision || '你的所在地'
-  } catch {
-    return '你的所在地'
-  }
-}
-
-onMounted(async () => {
+let timer: number
+onMounted(() => {
   now.value = new Date()
   timer = window.setInterval(() => {
     now.value = new Date()
-  }, 1_000)
+  }, 15000)
+})
+onBeforeUnmount(() => window.clearInterval(timer))
+
+const weather = ref('')
+const busy = ref(false)
+async function forecast(lat: number, lon: number, place: string) {
+  busy.value = true
   try {
-    const remote = await $fetch<{ dateTime?: string }>('https://timeapi.io/api/time/current/zone?timeZone=Asia%2FTaipei', {
+    const result = await $fetch<{ current: { temperature_2m: number; weather_code: number } }>('https://api.open-meteo.com/v1/forecast', {
+      params: { latitude: lat, longitude: lon, current: 'temperature_2m,weather_code' },
       timeout: 5000,
       retry: 0
     })
-    if (remote.dateTime) {
-      const time = Date.parse(`${remote.dateTime}+08:00`)
-      if (!Number.isNaN(time)) offset.value = time - Date.now()
-    }
+    const code = result.current.weather_code
+    weather.value =
+      place +
+      '　' +
+      Math.round(result.current.temperature_2m) +
+      '°C　' +
+      (code === 0 ? '晴' : code <= 3 ? '多雲' : code <= 48 ? '霧' : code >= 95 ? '雷雨' : code >= 71 && code <= 77 ? '雪' : '雨')
   } catch {
-    /* Browser time is a sensible fallback. */
+    weather.value = '暫時無法取得天氣'
+  } finally {
+    busy.value = false
   }
-  if (navigator.geolocation)
-    navigator.geolocation.getCurrentPosition(
-      async (position) =>
-        loadWeather(
-          position.coords.latitude,
-          position.coords.longitude,
-          await locationName(position.coords.latitude, position.coords.longitude)
-        ),
-      () => loadWeather(site.weather.latitude, site.weather.longitude, site.weather.label),
-      { enableHighAccuracy: false, timeout: 8_000, maximumAge: 30 * 60 * 1_000 }
-    )
-  else loadWeather(site.weather.latitude, site.weather.longitude, site.weather.label)
-})
-
-onBeforeUnmount(() => {
-  if (timer) window.clearInterval(timer)
-})
+}
+function localWeather() {
+  if (!navigator.geolocation) {
+    weather.value = '無法取得位置'
+    return
+  }
+  busy.value = true
+  navigator.geolocation.getCurrentPosition(
+    (p) => forecast(p.coords.latitude, p.coords.longitude, '所在地'),
+    () => {
+      busy.value = false
+      weather.value = '無法取得位置'
+    },
+    { timeout: 8000 }
+  )
+}
+function toggle(event: Event) {
+  const place = site.weather
+  if ((event.target as HTMLDetailsElement).open && !weather.value && !busy.value)
+    void forecast(place.latitude, place.longitude, place.label)
+}
 </script>
-
 <template>
-  <aside class="now-panel">
-    <div class="analogue-clock" aria-hidden="true">
-      <i v-for="index in 12" :key="index" :style="{ transform: `rotate(${index * 30}deg)` }" /><b
-        class="hand hour"
-        :style="{ transform: `rotate(${clock.hour}deg)` }"
-      /><b class="hand minute" :style="{ transform: `rotate(${clock.minute}deg)` }" /><b
-        class="hand second"
-        :style="{ transform: `rotate(${clock.second}deg)` }"
-      />
+  <section class="now-panel">
+    <h1>
+      <span class="sr-only">AceYKN 的筆記</span
+      ><NuxtLink to="/schedule" aria-label="今天的課表"
+        ><template v-if="date"
+          ><em>{{ Number(date.slice(5, 7)) }}</em
+          ><i>/</i><em>{{ date.slice(-2) }}</em></template
+        ><template v-else>日程</template></NuxtLink
+      >
+    </h1>
+    <div class="today-line">
+      <span
+        >{{ format({ weekday: 'long' }) }}<template v-if="week">&emsp; 第 {{ week }} 週</template></span
+      ><time>{{ clock }} 臺北</time>
     </div>
-    <div>
-      <p class="eyebrow">いま · 臺北時間</p>
-      <time>{{ now ? timeText : '--:--' }}</time
-      ><span>{{ now ? dateText : '臺北時間' }}</span
-      ><small>{{ weather ? `${weather.location} · ${weather.label} ${weather.temperature}°C` : '空模様を読み込み中' }}</small>
+    <NuxtLink
+      class="next-lesson"
+      :to="lesson ? { path: '/schedule', query: { view: 'week', week: getTeachingWeek(lesson.date) } } : '/schedule'"
+    >
+      <small>{{ date ? label : '本學期課表' }}</small>
+      <template v-if="lesson"
+        ><strong>{{ lesson.course.title }}</strong>
+        <span>{{ getDateLabel(lesson.date) }}&emsp;{{ lesson.start }}–{{ lesson.end }}</span>
+        <span>{{ lesson.course.campus }}&emsp;{{ lesson.course.room }}</span></template
+      >
+    </NuxtLink>
+    <div class="tool-row">
+      <NuxtLink to="/schedule">查看課表 →</NuxtLink>
+      <details @toggle="toggle">
+        <summary>常用工具</summary>
+        <div class="tools">
+          <form action="https://www.google.com/search" target="_blank" rel="noopener noreferrer">
+            <input type="search" name="q" placeholder="Google 搜尋" aria-label="Google 搜尋" required /><button>搜尋</button>
+          </form>
+          <p aria-live="polite">{{ busy ? '讀取天氣中…' : weather }}</p>
+          <button :disabled="busy" @click="localWeather">使用所在地天氣</button>
+          <div>
+            <a v-for="link in site.quickLinks.slice(1)" :key="link.label" :href="link.href" target="_blank" rel="noreferrer"
+              >{{ link.label }} ↗</a
+            >
+          </div>
+        </div>
+      </details>
     </div>
-  </aside>
+  </section>
 </template>

@@ -1,3 +1,3 @@
 <template>
-  <SiteShell><slot /></SiteShell>
+  <div class="page"><slot /></div>
 </template>
