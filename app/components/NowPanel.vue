@@ -14,14 +14,36 @@ const label = computed(() => {
   if (next.date !== date.value) return (getCoursesForDate(date.value).length ? '今天的課已結束' : '今天沒有課') + '，下一堂'
   return next.start <= clock.value ? '上課中' : '下一堂課'
 })
+
+const toolsMenu = ref<HTMLDetailsElement>()
+function dismissOutside(event: Event) {
+  const menu = toolsMenu.value
+  if (!menu?.open || event.composedPath().includes(menu)) return
+  // A modal temporarily owns focus; leave its return target in the menu available.
+  if (!document.querySelector('dialog[open]')) menu.open = false
+}
+function escapeTools(event: KeyboardEvent) {
+  const menu = toolsMenu.value
+  if (!menu?.open || event.isComposing) return
+  event.preventDefault()
+  menu.open = false
+  menu.querySelector('summary')?.focus()
+}
+
 let timer: number
 onMounted(() => {
+  document.addEventListener('focusin', dismissOutside)
+  document.addEventListener('pointerdown', dismissOutside, { passive: true })
   now.value = new Date()
   timer = window.setInterval(() => {
     now.value = new Date()
   }, 15000)
 })
-onBeforeUnmount(() => window.clearInterval(timer))
+onBeforeUnmount(() => {
+  window.clearInterval(timer)
+  document.removeEventListener('focusin', dismissOutside)
+  document.removeEventListener('pointerdown', dismissOutside)
+})
 
 const weather = ref('')
 const busy = ref(false)
@@ -96,7 +118,7 @@ function toggle(event: Event) {
     </NuxtLink>
     <div class="tool-row">
       <NuxtLink to="/schedule">查看課表 →</NuxtLink>
-      <details @toggle="toggle">
+      <details ref="toolsMenu" @toggle="toggle" @keydown.esc="escapeTools">
         <summary>常用工具</summary>
         <div class="tools">
           <form action="https://www.google.com/search" target="_blank" rel="noopener noreferrer">

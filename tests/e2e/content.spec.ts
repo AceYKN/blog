@@ -260,6 +260,39 @@ test.describe('published content and reading', () => {
     await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(1400)
   })
 
+  test('home tools dismiss without covering the next keyboard target', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.route('https://api.open-meteo.com/**', (route) =>
+      route.fulfill({ json: { current: { temperature_2m: 15, weather_code: 2 } } })
+    )
+    await page.goto('./')
+    await expect(page.locator('.today-line time')).toContainText(/\d+:\d+/)
+    await page.evaluate(() => document.fonts.ready)
+    const toggle = page.locator('.tool-row summary')
+    const tools = page.locator('.tools')
+    const input = tools.getByRole('searchbox')
+    await toggle.click()
+    await input.fill('Vue')
+    await input.press('Control+k')
+    await page.getByRole('dialog', { name: '搜尋筆記' }).getByRole('button', { name: '關閉' }).click()
+    await expect(input).toBeFocused()
+    await input.press('Escape')
+    await expect(tools).toBeHidden()
+    await expect(toggle).toBeFocused()
+
+    await toggle.press('Enter')
+    await expect(input).toHaveValue('Vue')
+    await tools.locator('a').last().press('Tab')
+    const next = page.locator('.chapter-index .section-title a').first()
+    await expect(next).toBeFocused()
+    await expect(tools).toBeHidden()
+    await next.click({ trial: true })
+
+    await toggle.click()
+    await page.locator('.today-line time').click()
+    await expect(tools).toBeHidden()
+  })
+
   test('homepage searches the site and hydrates its clock without mismatch', async ({ page }) => {
     const errors: string[] = []
     page.on('console', (message) => {
