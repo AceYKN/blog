@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { site } from '~/config/site'
-import { getTeachingWeek, nextClass, getTaipeiClock, getDateLabel, getCoursesForDate } from '~/utils/schedule'
+import { getTeachingWeek, nextClass, getTaipeiClock, getWeekdayLabel, getDateLabel, getCoursesForDate } from '~/utils/schedule'
 const now = ref<Date>()
-const date = computed(() => (now.value ? getTaipeiClock(now.value).date : ''))
-const format = (options: Intl.DateTimeFormatOptions) => now.value?.toLocaleString('zh-TW', { ...options, timeZone: 'Asia/Taipei' })
-const clock = computed(() => format({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) || '')
+const taipei = computed(() => (now.value ? getTaipeiClock(now.value) : undefined))
+const date = computed(() => taipei.value?.date ?? '')
+const clock = computed(() => taipei.value?.label ?? '')
+const weekday = computed(() => (date.value ? getWeekdayLabel(date.value) : ''))
 const week = computed(() => getTeachingWeek(date.value))
 const lesson = computed(() => (date.value ? nextClass(date.value, clock.value) : undefined))
 const label = computed(() => {
@@ -79,7 +80,7 @@ function toggle(event: Event) {
     </h1>
     <div class="today-line">
       <span
-        >{{ format({ weekday: 'long' }) }}<template v-if="week">&emsp; 第 {{ week }} 週</template></span
+        >{{ weekday }}<template v-if="week">&emsp; 第 {{ week }} 週</template></span
       ><time>{{ clock }} 臺北</time>
     </div>
     <NuxtLink

@@ -70,6 +70,15 @@ function parseKey(key: string) {
   return new Date(Date.UTC(year, month - 1, day, 12))
 }
 
+// Calendar columns start on Monday, while getUTCDay() starts on Sunday.
+function weekdayIndex(key: string) {
+  return (parseKey(key).getUTCDay() + 6) % 7
+}
+
+export function getWeekdayLabel(key: string) {
+  return weekdayNames[weekdayIndex(key)]!
+}
+
 function keyFromDate(date: Date) {
   const year = date.getUTCFullYear()
   const month = String(date.getUTCMonth() + 1).padStart(2, '0')
@@ -125,7 +134,7 @@ export function getCoursesForDate(key: string) {
   const week = getTeachingWeek(lessonDate)
   if (!week) return []
 
-  const weekday = (parseKey(lessonDate).getUTCDay() + 6) % 7
+  const weekday = weekdayIndex(lessonDate)
   return courses.filter((course) => course.day === weekday && isCourseWeek(course, week))
 }
 
@@ -136,7 +145,7 @@ export function getDateLabel(key: string) {
 export function getMonthGrid(monthKey: string) {
   const [year = 0, month = 1] = monthKey.split('-').map(Number)
   const monthStart = `${year}-${String(month).padStart(2, '0')}-01`
-  const mondayOffset = (parseKey(monthStart).getUTCDay() + 6) % 7
+  const mondayOffset = weekdayIndex(monthStart)
   const firstVisibleDate = addDays(monthStart, -mondayOffset)
   return Array.from({ length: 42 }, (_, index) => addDays(firstVisibleDate, index))
 }

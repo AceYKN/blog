@@ -10,6 +10,8 @@ import {
   getGridRow,
   getTeachingWeek,
   getTaipeiClock,
+  getWeekdayLabel,
+  getWeekDates,
   nextClass,
   getTimeslotSemesterSchedule,
   getTodayScheduleState,
@@ -17,6 +19,15 @@ import {
 } from './schedule'
 
 describe('schedule calendar rules', () => {
+  it('uses the same Monday-first Japanese weekdays as the timetable', () => {
+    expect(getWeekDates(1).map(getWeekdayLabel)).toEqual(['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '日曜日'])
+  })
+
+  it('rolls the weekday over at Taipei midnight, not midnight in the browser time zone', () => {
+    expect(getWeekdayLabel(getTaipeiClock(new Date('2026-12-13T15:59:59Z')).date)).toBe('日曜日')
+    expect(getWeekdayLabel(getTaipeiClock(new Date('2026-12-13T16:00:00Z')).date)).toBe('月曜日')
+  })
+
   it('maps the first teaching day to week one', () => {
     expect(getTeachingWeek('2026-08-31')).toBe(1)
     expect(getTeachingWeek('2027-01-11')).toBe(20)

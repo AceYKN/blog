@@ -1,6 +1,17 @@
 import { expect, test } from '@playwright/test'
 
 test.describe('AceYKN schedule', () => {
+  test('shows Japanese weekdays on the home page and both calendar views', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-09-13T16:01:00Z'))
+    await page.goto('./')
+    await expect(page.locator('.today-line')).toContainText(/月曜日\s+第 3 週/)
+    const days = ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '日曜日']
+    await page.goto('./schedule?view=week&week=3')
+    await expect(page.locator('.schedule-day__header p')).toHaveText(days)
+    await page.goto('./schedule?view=month&month=2026-09')
+    await expect(page.locator('.schedule-month__weekdays span')).toHaveText(days)
+  })
+
   test('loads and preserves a week from the URL', async ({ page }) => {
     await page.goto('./schedule?view=week&week=8')
     await expect(page.locator('.schedule-week__intro h2')).toHaveText('第 8 教學週')
