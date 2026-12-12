@@ -212,20 +212,22 @@
 }
 
 .prose pre {
+  --code-inset: 1.2rem;
   position: relative;
   overflow: auto;
   margin: 1.7rem 0;
-  padding: 2.8rem 1.2rem 1.2rem;
+  padding: var(--code-inset);
   border: 1px solid var(--code-border);
   background: var(--surface-code);
   color: var(--code-ink);
   font: 0.92rem/1.65 var(--font-mono);
 }
 .code-header {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  /* Keep the toolbar in flow above line one, and in view when long code scrolls sideways. */
+  --outset: calc(-1 * var(--code-inset));
+  position: sticky;
+  left: var(--outset);
+  margin: var(--outset) var(--outset) 0.75rem;
   display: flex;
   justify-content: space-between;
   align-items: center;

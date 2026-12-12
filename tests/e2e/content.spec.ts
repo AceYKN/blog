@@ -200,6 +200,30 @@ test.describe('published content and reading', () => {
     })
   }
 
+  test('code toolbars stay above line one and keep Copy visible while panning', async ({ page }) => {
+    await page.goto(`./${notePath}`)
+    await expect(page.locator('.prose .code-copy').first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 844 })
+      const checks = await page.locator('.prose pre:has(.line)').evaluateAll((blocks) =>
+        blocks.map((block) => {
+          const header = block.querySelector('.code-header')!.getBoundingClientRect()
+          const line = block.querySelector('.line')!.getBoundingClientRect()
+          block.scrollLeft = block.scrollWidth
+          const button = block.querySelector('.code-copy')!.getBoundingClientRect()
+          const box = block.getBoundingClientRect()
+          const panned = block.scrollLeft > 0
+          block.scrollLeft = 0
+          return { clear: line.top >= header.bottom, visible: button.left >= box.left && button.right <= box.right, panned }
+        })
+      )
+      expect(checks.length).toBeGreaterThan(0)
+      expect(checks.filter(({ clear, visible }) => !clear || !visible)).toEqual([])
+      if (width === 320) expect(checks.some(({ panned }) => panned)).toBe(true)
+    }
+  })
+
   test('mobile long code and equations do not widen the document', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     for (const path of [notePath, 'notes/cs/os/note/chap2', 'notes/math/ode/3-2&4-1 HW']) {
