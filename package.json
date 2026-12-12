@@ -59,6 +59,8 @@
   "overrides": {
     "katex": "$katex",
     "node-forge": "^1.4.2",
-    "zod": "$zod"
+    "zod": "$zod",
+    "tar": "^8.1.7",
+    "ws": "^8.23.2"
   }
 }
