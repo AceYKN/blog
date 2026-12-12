@@ -1,4 +1,11 @@
-import { articleReadingKey, normalizeReadingUrl, readingKey, readReadingPosition, writeStorage } from '~/utils/storage'
+import {
+  articleReadingKey,
+  normalizeReadingUrl,
+  readingKey,
+  readReadingPosition,
+  writeStorage,
+  type ReadingPosition
+} from '~/utils/storage'
 
 /** Restore before enabling saves, so the first layout/scroll event cannot erase a saved position. */
 export function useReadingPosition() {
@@ -7,26 +14,38 @@ export function useReadingPosition() {
   let ready = false
   let disposed = false
   let frame = 0
+  let pending: ReadingPosition | undefined
 
-  function save() {
-    if (!ready) return
+  function capture(): ReadingPosition {
+    const y = window.scrollY
     const maximum = document.documentElement.scrollHeight - window.innerHeight
-    const position = JSON.stringify({
-      url,
-      y: window.scrollY,
-      progress: maximum > 0 ? Math.min(100, (window.scrollY / maximum) * 100) : 0,
-      updatedAt: Date.now()
-    })
-    writeStorage(articleReadingKey(url), position)
-    writeStorage(readingKey, position)
+    return { url, y, progress: maximum > 0 ? Math.min(100, (y / maximum) * 100) : 0, updatedAt: Date.now() }
+  }
+
+  function save(position?: ReadingPosition) {
+    if (!ready) return
+    const value = JSON.stringify(position ?? capture())
+    writeStorage(articleReadingKey(url), value)
+    writeStorage(readingKey, value)
+  }
+
+  function flushScroll() {
+    frame = 0
+    if (!pending) return
+    save(pending)
+    pending = undefined
   }
 
   function onScroll() {
-    if (!ready || frame) return
-    frame = requestAnimationFrame(() => {
-      frame = 0
-      save()
-    })
+    if (!ready) return
+    pending = capture()
+    if (!frame) frame = requestAnimationFrame(flushScroll)
+  }
+
+  function onPageHide() {
+    // The outgoing document can reflow during navigation. Only persist a real pending scroll.
+    cancelAnimationFrame(frame)
+    flushScroll()
   }
 
   onMounted(async () => {
@@ -39,7 +58,7 @@ export function useReadingPosition() {
     ready = true
     save()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('pagehide', save)
+    window.addEventListener('pagehide', onPageHide)
   })
   onBeforeRouteLeave(() => {
     save()
@@ -52,6 +71,6 @@ export function useReadingPosition() {
     disposed = true
     cancelAnimationFrame(frame)
     window.removeEventListener('scroll', onScroll)
-    window.removeEventListener('pagehide', save)
+    window.removeEventListener('pagehide', onPageHide)
   })
 }

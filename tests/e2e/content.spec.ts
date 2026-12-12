@@ -101,6 +101,30 @@ test.describe('published content and reading', () => {
     await expect(dialog.getByRole('status')).toHaveCount(0)
   })
 
+  test('pagehide flushes the last scroll once, not a later layout shift', async ({ page }) => {
+    const url = `/${notePath}`
+    await page.goto(`.${url}`)
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('blog:reading-progress-v1') || '{}').url)).toBe(url)
+    const snapshots = await page.evaluate((url) => {
+      const read = () => [`blog:reading-position:${url}`, 'blog:reading-progress-v1'].map((key) => JSON.parse(localStorage.getItem(key)!).y)
+      // Keep two scroll events and the layout change in one task, before the save frame.
+      for (const top of [1600, 1900]) {
+        window.scrollTo({ top, behavior: 'instant' })
+        window.dispatchEvent(new Event('scroll'))
+      }
+      window.scrollTo({ top: 1928, behavior: 'instant' })
+      window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))
+      const flushed = read()
+      window.scrollTo({ top: 1956, behavior: 'instant' })
+      window.dispatchEvent(new PageTransitionEvent('pagehide'))
+      return [flushed, read()]
+    }, url)
+    expect(snapshots).toEqual([
+      [1900, 1900],
+      [1900, 1900]
+    ])
+  })
+
   test('restores a saved reading position, saves subsequent scrolling and honors anchors', async ({ page }) => {
     await page.addInitScript((url) => {
       if (!localStorage.getItem('test:position-seeded')) {
