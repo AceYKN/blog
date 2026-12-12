@@ -29,6 +29,20 @@ test.describe('AceYKN schedule', () => {
     await expect(page.locator('.schedule-month-title')).toHaveText('2026 年 10 月')
   })
 
+  test('preserves the week across a month toggle and follows a newly selected month', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-13T03:00:00Z'))
+    await page.goto('./schedule?view=week&week=3')
+    await page.getByRole('button', { name: '月曆' }).click()
+    await expect(page).toHaveURL(/month=2026-09$/)
+    await page.getByRole('button', { name: '週課表' }).click()
+    await expect(page).toHaveURL(/week=3$/)
+    await page.getByRole('button', { name: '月曆' }).click()
+    await page.getByRole('button', { name: '下個月 →' }).click()
+    await expect(page).toHaveURL(/month=2026-10$/)
+    await page.getByRole('button', { name: '週課表' }).click()
+    await expect(page.locator('[data-schedule-date="2026-10-01"]')).toBeVisible()
+  })
+
   test('uses browser history when moving between teaching weeks', async ({ page }) => {
     await page.goto('./schedule?view=week&week=7')
     await page.getByRole('button', { name: '下一週 →' }).click()

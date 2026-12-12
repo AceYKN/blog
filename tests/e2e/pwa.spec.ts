@@ -63,6 +63,15 @@ test.describe('AceYKN PWA', () => {
     await expect(page.locator('.offline-indicator')).toBeVisible()
 
     const nextWeek = page.getByRole('button', { name: '下一週 →' })
+    // During a native page transition clicks can hit the outgoing snapshot.
+    await expect
+      .poll(() =>
+        nextWeek.evaluate((button) => {
+          const { x, y, width, height } = button.getBoundingClientRect()
+          return button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+        })
+      )
+      .toBe(true)
     const buttonBounds = await nextWeek.boundingBox()
     if (!buttonBounds) throw new Error('The next week button is missing')
     // Click at the visible position without letting Playwright scroll past the offline notice.
@@ -127,8 +136,10 @@ test.describe('AceYKN PWA', () => {
     const title = await page.locator('article h1').innerText()
     await expect(page.locator('article h1')).toContainText(title)
 
-    await page.getByRole('link', { name: '課程筆記' }).first().click()
-    await expect(page).toHaveURL(/\/library\/?$/)
+    await page.locator('.breadcrumbs').click()
+    await expect(page).toHaveURL(
+      (url) => /\/library\/?$/.test(url.pathname) && url.searchParams.get('course') === firstNote.path.split('/').filter(Boolean)[0]
+    )
     const librarySearch = page.locator('input[placeholder*="操作系统"]')
     await librarySearch.fill(searchTerm(secondNote))
     const secondResult = page.locator('.course-results a').filter({ hasText: secondNote.title }).first()
@@ -138,8 +149,10 @@ test.describe('AceYKN PWA', () => {
     await expect(page.locator('article h1')).toBeVisible()
 
     await context.setOffline(true)
-    await page.getByRole('link', { name: '課程筆記' }).first().click()
-    await expect(page).toHaveURL(/\/library\/?$/)
+    await page.locator('.breadcrumbs').click()
+    await expect(page).toHaveURL(
+      (url) => /\/library\/?$/.test(url.pathname) && url.searchParams.get('course') === secondNote.path.split('/').filter(Boolean)[0]
+    )
     const offlineLibrarySearch = page.locator('input[placeholder*="操作系统"]')
     await offlineLibrarySearch.fill(searchTerm(firstNote))
     const firstResult = page.locator('.course-results a').filter({ hasText: firstNote.title }).first()
