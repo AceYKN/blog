@@ -250,3 +250,101 @@ test.describe('AceYKN PWA', () => {
     }
   })
 })
+
+// Install controls are restricted to the canonical origin. Keep the whole test local,
+// including on CI builds that normally point at a public mirror.
+test.describe('PWA install controls', () => {
+  test.use({ serviceWorkers: 'block' })
+
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/*', async (route) => {
+      const request = route.request()
+      if (request.resourceType() !== 'document') return route.continue()
+      const response = await route.fetch()
+      const body = (await response.text()).replace(/siteUrl:"[^"]+"/, `siteUrl:"${new URL(request.url()).origin}"`)
+      await route.fulfill({ response, body })
+    })
+  })
+
+  test('iOS install help fits the screen, returns focus on dismissal and leaves Back alone', async ({ page }) => {
+    const errors: string[] = []
+    page.on('console', (message) => {
+      if (/hydration.*mismatch/i.test(message.text())) errors.push(message.text())
+    })
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone) Version/17.0 Mobile/15E148 Safari/604.1' })
+    })
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('./')
+    const trigger = page.locator('.pwa-install-action > button')
+    const help = page.getByRole('dialog', { name: '加入主畫面' })
+    const done = help.getByRole('button', { name: '知道了' })
+    const theme = page.locator('.theme-toggle')
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    const home = page.url()
+    const historyLength = await page.evaluate(() => history.length)
+    await trigger.click()
+    await expect(done).toBeFocused()
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [568, 215],
+      [768, 1024]
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await expect(help).toBeInViewport({ ratio: 1 })
+    }
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.keyboard.press('Escape')
+    await expect(help).toBeHidden()
+    await expect(trigger).toBeFocused()
+    await trigger.press('Enter')
+    await done.click()
+    await expect(trigger).toBeFocused()
+    await trigger.click()
+    await page.mouse.click(5, 200) // non-focusable margin
+    await expect(help).toBeHidden()
+    await trigger.click()
+    await theme.click()
+    await expect(help).toBeHidden()
+    await expect(theme).toBeFocused()
+    await trigger.click()
+    await done.press('Tab')
+    await expect(help).toBeHidden()
+    await expect(theme).toBeFocused()
+    await trigger.click()
+    await trigger.click()
+    await expect(help).toBeHidden()
+    expect(await page.evaluate(() => history.length)).toBe(historyLength)
+
+    await page.getByRole('navigation', { name: '主要導覽' }).getByText('關於').click()
+    await expect(page).toHaveURL(/\/about\/?$/)
+    await trigger.click()
+    await expect(help).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(home)
+    await expect(help).toBeHidden()
+    expect(errors).toEqual([])
+  })
+
+  test('the native install action calls the browser prompt once instead of opening iOS help', async ({ page }) => {
+    await page.goto('./')
+    await expect(page.locator('.now-panel time')).not.toHaveText('--:--')
+    await page.evaluate(() => {
+      window.dispatchEvent(
+        Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+          prompt: async () => performance.mark('native-install'),
+          userChoice: Promise.resolve({ outcome: 'dismissed' })
+        })
+      )
+    })
+    const trigger = page.locator('.pwa-install-action > button')
+    await expect(trigger).toBeVisible()
+    await expect(trigger).not.toHaveAttribute('aria-haspopup')
+    await trigger.click()
+    await expect(trigger).toBeHidden()
+    await expect(page.getByRole('dialog', { name: '加入主畫面' })).toHaveCount(0)
+    expect(await page.evaluate(() => performance.getEntriesByName('native-install').length)).toBe(1)
+  })
+})

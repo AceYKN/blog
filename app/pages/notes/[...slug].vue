@@ -120,7 +120,6 @@ useHead(() => {
   </article>
   <section v-else class="content-shelf">
     <h1>{{ status === 'pending' ? '載入筆記中…' : '找不到這篇筆記' }}</h1>
-    <p class="empty-note">{{ status === 'pending' ? '正在讀取原始筆記資料。' : '請從課程筆記頁重新選擇，或確認網址是否正確。' }}</p>
-    <NuxtLink v-if="status !== 'pending'" to="/library">返回課程筆記</NuxtLink>
+    <NuxtLink v-if="status !== 'pending'" to="/library">回課程筆記</NuxtLink>
   </section>
 </template>

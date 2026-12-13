@@ -64,8 +64,8 @@ watch(
   <div class="search-results">
     <div v-if="pending || failed || !results.length" role="status">
       <p v-if="pending">搜尋中…</p>
-      <p v-else-if="failed">部分搜尋資料讀取失敗。<button @click="load">重新載入</button></p>
-      <p v-else-if="!results.length">找不到「{{ term }}」。試試其他關鍵字。</p>
+      <p v-else-if="failed">搜尋暫時用不了。<button @click="load">重新載入</button></p>
+      <p v-else-if="!results.length">沒找到「{{ term }}」。{{ notesOnly ? '可以換個課名或章節試試。' : '試試短一點的關鍵字。' }}</p>
     </div>
     <NuxtLink v-for="entry in results" :key="entry.id" class="search-result" :to="entry.url" :prefetch="false">
       <small>{{ labels[entry.kind] }}&emsp;{{ entry.path }}</small>

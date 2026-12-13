@@ -357,10 +357,8 @@ a:is(:hover, :focus-visible) .story-title {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-@media (scripting: enabled) {
-  .cover-credit.pending {
-    visibility: hidden;
-  }
+.cover .pending {
+  visibility: hidden;
 }
 .frame {
   position: relative;
@@ -370,6 +368,9 @@ a:is(:hover, :focus-visible) .story-title {
   background: var(--wash);
 }
 @media (scripting: none) {
+  .cover .pending {
+    visibility: visible;
+  }
   .frame {
     background: var(--fallback) center 70% / cover;
   }
@@ -387,18 +388,14 @@ a:is(:hover, :focus-visible) .story-title {
   inset: 0;
   object-fit: cover;
 }
-.photo-enter-active,
-.photo-leave-active {
-  transition:
-    opacity 0.38s var(--ease),
-    transform 0.5s var(--ease);
-}
-.photo-enter-from {
-  opacity: 0;
-  transform: scale(1.025);
-}
-.photo-leave-to {
-  opacity: 0;
+.photo-error {
+  position: absolute;
+  left: 1rem;
+  bottom: 1.5rem;
+  background: var(--paper);
+  color: var(--muted);
+  padding: 0.2rem 0.6rem;
+  font-size: 0.875rem;
 }
 figcaption {
   font-size: 0.8rem;
@@ -816,6 +813,20 @@ body:has(dialog[open]) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .frame img:not(.pending) {
+    animation: develop 320ms var(--ease);
+  }
+  .frame .photo-leave-active:not(.pending) {
+    animation: none;
+    transition: opacity 120ms 200ms;
+  }
+  .frame .photo-leave-to {
+    opacity: 0;
+  }
+  .cover-credit:not(.pending),
+  .tool-row details[open] .tools {
+    animation: fade 180ms var(--ease);
+  }
   :root {
     transition:
       background-color 0.18s,
@@ -853,6 +864,12 @@ body:has(dialog[open]) {
     .page {
       animation: reveal 0.23s var(--ease);
     }
+  }
+}
+@keyframes develop {
+  from {
+    opacity: 0;
+    transform: scale(1.012);
   }
 }
 @keyframes reveal {

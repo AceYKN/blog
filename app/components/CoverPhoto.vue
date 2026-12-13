@@ -3,66 +3,126 @@ import { photos } from '~/config/photos'
 import { withBasePath } from '~/utils/url'
 const props = defineProps<{ mode?: 'random' | 'gallery' }>()
 const gallery = props.mode !== 'random'
-const index = ref(0)
-const ready = ref(false)
-const photo = computed(() => photos[index.value]!)
 const base = useRuntimeConfig().app.baseURL
-const src = (width: number) => withBasePath(base, 'photos/' + photo.value.file + '-' + width + '.webp')
-const fallback = `url("${src(800)}")`
-const position = computed(() => (!gallery && 'coverPosition' in photo.value ? photo.value.coverPosition : photo.value.position))
+const src = (file: string, width: number) => withBasePath(base, 'photos/' + file + '-' + width + '.webp')
+const fallback = `url("${src(photos[0].file, 800)}")`
 const sizes = gallery
   ? '(max-width: 740px) 94vw, (max-width: 1250px) 56vw, 680px'
   : '(max-width: 740px) 100vw, (max-width: 960px) 57vw, (max-width: 1250px) 62vw, 760px'
-// A static build has one HTML file; draw once per visit, only after hydration.
+
+// Stage the actual responsive image, not a second request for a guessed screen size.
+let sequence = 0
+function frame(index: number, retryWidth?: number) {
+  const item = photos[index]!
+  return {
+    id: ++sequence,
+    index,
+    retryWidth,
+    src: src(item.file, retryWidth ?? 800),
+    srcset: retryWidth ? undefined : `${src(item.file, 800)} 800w, ${src(item.file, 1600)} 1600w`,
+    position: !gallery && 'coverPosition' in item ? item.coverPosition : item.position
+  }
+}
+type Frame = ReturnType<typeof frame>
+const shown = shallowRef<Frame>()
+const pending = shallowRef<Frame>()
+const frames = computed(() => [shown.value, pending.value].filter((item) => item !== undefined))
+const photo = computed(() => photos[shown.value?.index ?? 0]!)
+const failed = ref(false)
+
 onMounted(() => {
-  if (!gallery) index.value = Math.floor(Math.random() * photos.length)
-  ready.value = true
+  pending.value = frame(gallery ? 0 : Math.floor(Math.random() * photos.length))
 })
+onBeforeUnmount(() => {
+  pending.value = undefined
+})
+function retry(item: Frame, image: HTMLImageElement) {
+  if (pending.value !== item) return
+  if (item.retryWidth) {
+    pending.value = undefined
+    failed.value = true
+    return
+  }
+  // Retry just once, without srcset selecting the broken resource again.
+  const small = image.currentSrc.endsWith('-800.webp')
+  pending.value = small && !gallery && item.index !== 0 ? frame(0, 800) : frame(item.index, small ? 1600 : 800)
+}
+async function reveal(item: Frame, image: HTMLImageElement) {
+  if (pending.value !== item) return
+  const source = image.currentSrc
+  try {
+    await image.decode?.()
+  } catch {
+    return retry(item, image)
+  }
+  if (pending.value !== item) return
+  // A resize can switch candidates mid-decode without another load event.
+  if (source !== image.currentSrc) return retry(item, image)
+  shown.value = item
+  pending.value = undefined
+}
 function step(n: number) {
-  index.value = (index.value + n + photos.length) % photos.length
+  const from = pending.value?.index ?? shown.value?.index ?? 0
+  const next = (from + n + photos.length) % photos.length
+  failed.value = false
+  pending.value = next === shown.value?.index ? undefined : frame(next)
 }
 function navigate(event: KeyboardEvent) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
   event.preventDefault()
   step(event.key === 'ArrowLeft' ? -1 : 1)
 }
-let startX = 0
+let touch: Touch | undefined
 function startSwipe(event: TouchEvent) {
-  startX = event.touches[0]?.clientX ?? 0
+  touch = event.touches.length === 1 ? event.touches[0] : undefined
+}
+function cancelSwipe() {
+  touch = undefined
 }
 function swipe(event: TouchEvent) {
-  const dx = (event.changedTouches[0]?.clientX ?? startX) - startX
-  if (Math.abs(dx) > 60) step(dx > 0 ? -1 : 1)
+  const start = touch
+  cancelSwipe()
+  const end = event.changedTouches[0]
+  if (!start || !end || event.touches.length || event.changedTouches.length !== 1 || start.identifier !== end.identifier) return
+  const dx = end.clientX - start.clientX
+  const dy = end.clientY - start.clientY
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.25) step(dx > 0 ? -1 : 1)
 }
-const gestures = gallery ? { onTouchstartPassive: startSwipe, onTouchendPassive: swipe } : {}
+const gestures = gallery ? { onTouchstartPassive: startSwipe, onTouchendPassive: swipe, onTouchcancelPassive: cancelSwipe } : {}
 </script>
 <template>
   <figure class="cover" :onKeydown="gallery ? navigate : undefined">
     <div class="frame" :style="{ '--fallback': fallback }" v-bind="gestures">
-      <Transition name="photo">
+      <TransitionGroup name="photo" @before-leave="(el) => el.setAttribute('aria-hidden', 'true')">
         <img
-          v-if="ready"
-          :key="photo.file"
-          :src="src(800)"
-          :srcset="src(800) + ' 800w, ' + src(1600) + ' 1600w'"
+          v-for="item in frames"
+          :key="item.id"
+          :class="{ pending: item !== shown }"
           :sizes="sizes"
+          :srcset="item.srcset"
+          :src="item.src"
           fetchpriority="high"
-          :style="{ objectPosition: position }"
-          :alt="photo.alt"
+          decoding="async"
+          :style="{ objectPosition: item.position }"
+          :alt="item === shown ? photo.alt : ''"
+          @load="reveal(item, $event.currentTarget as HTMLImageElement)"
+          @error="retry(item, $event.currentTarget as HTMLImageElement)"
         />
-      </Transition>
+      </TransitionGroup>
+      <span v-if="failed" class="photo-error" role="status">這張相片暫時打不開。</span>
     </div>
-    <figcaption v-if="!gallery" class="cover-credit" :class="{ pending: !ready }">
+    <figcaption v-if="!gallery" class="cover-credit" :class="{ pending: !shown }">
       <strong>{{ photo.title }}</strong>
       <a :href="photo.source" rel="noreferrer" target="_blank">{{ photo.author }}</a>
     </figcaption>
     <figcaption v-else>
-      <span aria-live="polite"
+      <span aria-live="polite" :class="{ pending: !shown }"
         >{{ photo.title }}&emsp;<a :href="photo.source" rel="noreferrer" target="_blank">{{ photo.author }}</a></span
       >
       <div>
         <NuxtLink class="photo-count" :prefetch="false" to="/photos" aria-label="瀏覽攝影集"
-          >{{ String(index + 1).padStart(2, '0') }} / {{ photos.length }}</NuxtLink
+          >{{ String((shown?.index ?? 0) + 1).padStart(2, '0') }} / {{ photos.length }}</NuxtLink
         ><button type="button" aria-label="上一張照片" @click="step(-1)">←</button
         ><button type="button" aria-label="下一張照片" @click="step(1)">→</button>
       </div>

@@ -29,7 +29,7 @@
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:content": "playwright test tests/e2e/content.spec.ts",
+    "test:content": "playwright test tests/e2e/content.spec.ts tests/e2e/cover.spec.ts",
     "test:publication": "node scripts/test-draft-publication.mjs"
   },
   "dependencies": {
