@@ -114,7 +114,7 @@ test.describe('published content and reading', () => {
     await page.locator('.search-trigger').click()
     const dialog = page.getByRole('dialog')
     await dialog.getByRole('searchbox').fill('Vue')
-    await expect(dialog.getByRole('status')).toContainText('讀取失敗')
+    await expect(dialog.getByRole('status')).toContainText('搜尋暫時用不了。')
     await page.unroute('**/search-*.json')
     await dialog.getByRole('button', { name: '重新載入' }).click()
     await expect(dialog.locator('.search-result').first()).toBeVisible()
