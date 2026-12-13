@@ -95,20 +95,20 @@ const gestures = gallery ? { onTouchstartPassive: startSwipe, onTouchendPassive:
   <figure class="cover" :onKeydown="gallery ? navigate : undefined">
     <div class="frame" :style="{ '--fallback': fallback }" v-bind="gestures">
       <TransitionGroup name="photo" @before-leave="(el) => el.setAttribute('aria-hidden', 'true')">
-        <img
-          v-for="item in frames"
-          :key="item.id"
-          :class="{ pending: item !== shown }"
-          :sizes="sizes"
-          :srcset="item.srcset"
-          :src="item.src"
-          fetchpriority="high"
-          decoding="async"
-          :style="{ objectPosition: item.position }"
-          :alt="item === shown ? photo.alt : ''"
-          @load="reveal(item, $event.currentTarget as HTMLImageElement)"
-          @error="retry(item, $event.currentTarget as HTMLImageElement)"
-        />
+        <!-- A shallow clone for transition measurement must not request the image again. -->
+        <picture v-for="item in frames" :key="item.id" :class="{ pending: item !== shown }">
+          <img
+            :sizes="sizes"
+            :srcset="item.srcset"
+            :src="item.src"
+            fetchpriority="high"
+            decoding="async"
+            :style="{ objectPosition: item.position }"
+            :alt="item === shown ? photo.alt : ''"
+            @load="reveal(item, $event.currentTarget as HTMLImageElement)"
+            @error="retry(item, $event.currentTarget as HTMLImageElement)"
+          />
+        </picture>
       </TransitionGroup>
       <span v-if="failed" class="photo-error" role="status">這張相片暫時打不開。</span>
     </div>

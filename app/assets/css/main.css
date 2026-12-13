@@ -381,6 +381,7 @@ a:is(:hover, :focus-visible) .story-title {
     display: none;
   }
 }
+.frame picture,
 .frame img {
   position: absolute;
   width: 100%;
@@ -813,7 +814,7 @@ body:has(dialog[open]) {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .frame img:not(.pending) {
+  .frame picture:not(.pending) {
     animation: develop 320ms var(--ease);
   }
   .frame .photo-leave-active:not(.pending) {

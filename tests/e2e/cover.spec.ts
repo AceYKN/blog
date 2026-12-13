@@ -53,6 +53,7 @@ test('photo failure retries once and keeps the last visible credit', async ({ pa
   const last = cover.getByAltText(photos.at(-1)!.alt)
   await expect(last).toBeVisible()
   await expect(last).toHaveCSS('animation-name', 'none')
+  await expect(cover.locator('picture:not(.pending):not([aria-hidden])')).toHaveCSS('animation-name', 'none')
   await expect(cover.getByRole('status')).toHaveCount(0)
 })
 
@@ -76,4 +77,21 @@ test('about gallery ignores vertical scroll and cancelled swipes', async ({ page
   })
   await expect(frame.getByAltText(photos[1].alt)).toBeVisible()
   await expect(page.locator('.photo-count')).toContainText('02 /')
+})
+
+test('a failed high-density cover requests the smaller image only once', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, serviceWorkers: 'block' })
+  const requests: string[] = []
+  await page.route('**/photos/*.webp', (route) => {
+    const url = route.request().url()
+    requests.push(url)
+    return url.endsWith('1600.webp') ? route.abort() : route.continue()
+  })
+  await page.goto('./')
+  await expect(page.locator('.cover-credit a')).toBeVisible()
+  await expect(page.locator('.cover img')).toHaveCount(1)
+  const current = await page.locator('.cover img').evaluate((img: HTMLImageElement) => img.currentSrc)
+  expect(current).toMatch(/-800\.webp$/)
+  expect(requests).toEqual([current.replace('-800.webp', '-1600.webp'), current])
+  await page.close()
 })
