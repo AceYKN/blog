@@ -1,0 +1,215 @@
+.home .cover {
+  position: relative;
+  isolation: isolate;
+  margin-top: clamp(1.25rem, 2vw, 1.75rem);
+  color: white;
+}
+.home .frame {
+  aspect-ratio: 2.63;
+  touch-action: auto;
+}
+.home .cover-caption {
+  position: absolute;
+  inset: auto 0 0;
+  align-items: flex-end;
+  padding: clamp(4.5rem, 9vw, 7rem) clamp(1.5rem, 3.4vw, 3rem) clamp(1.25rem, 2.4vw, 2rem);
+  color: white;
+  background: linear-gradient(transparent, rgb(9 13 16 / 27%) 35%, rgb(9 13 16 / 74%));
+  text-shadow: 0 1px 6px #0003;
+  pointer-events: none;
+}
+.home .cover-credit {
+  display: grid;
+  justify-items: start;
+  gap: 0.2rem;
+}
+.home .cover-credit strong {
+  font-size: clamp(2.1rem, 3.5vw, 3.15rem);
+  letter-spacing: 0.07em;
+  font-weight: 500;
+}
+.home .cover-caption a {
+  color: inherit;
+  font-size: 0.9rem;
+  padding-block: 0.6rem;
+  margin-block: -0.6rem;
+  pointer-events: auto;
+  text-underline-offset: 0.28em;
+}
+.home .cover-caption a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  outline-color: white;
+}
+.home .cover-caption > a {
+  white-space: nowrap;
+  margin-left: 1rem;
+}
+.home .cover-caption > a span {
+  display: inline-block;
+  margin-left: 0.6em;
+  transition: transform 0.26s var(--ease);
+}
+.home .cover-caption > a:hover span {
+  transform: translateX(4px);
+}
+.home .photo-error {
+  color: var(--ink);
+}
+.home-index {
+  display: grid;
+  grid-template-columns: minmax(0, 1.95fr) minmax(17.5rem, 1fr);
+  column-gap: clamp(2rem, 6vw, 6rem);
+  margin-top: clamp(2rem, 3.6vw, 3.25rem);
+}
+.home .section-title,
+.now-panel .today {
+  min-height: 3.5rem;
+  align-items: baseline;
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 0.9rem;
+}
+.home .section-title h2 {
+  font-size: 1.65rem;
+  letter-spacing: 0.035em;
+}
+.home .section-title > a {
+  padding: 0.625rem 0;
+  margin: -0.625rem 0;
+}
+.home-writing .article-list > a {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: start;
+  padding-block: 1.4rem 1.6rem;
+}
+.home-writing .article-list > a:first-child,
+.home-projects .github-projects a:first-child {
+  border-top: 0;
+}
+.home-writing .entry-meta {
+  font-size: 0.84rem;
+  gap: 0.9rem;
+}
+.home-writing .entry-meta span {
+  order: -1;
+  color: var(--blue);
+}
+.home-writing .article-list p {
+  line-height: 1.8;
+  font-size: 0.95rem;
+  max-width: 39em;
+}
+.home .continue-reading {
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+.home .continue-reading span {
+  flex: none;
+  color: var(--muted);
+}
+.now-panel {
+  min-width: 0;
+}
+.now-panel .today {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: center;
+}
+.today h2 {
+  font: italic 2.55rem/1 var(--serif);
+  letter-spacing: -0.045em;
+}
+.today h2 i {
+  margin-inline: 0.15em;
+  font-size: 0.78em;
+}
+.now-panel .today-line {
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.next-lesson {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 1.4rem;
+}
+.next-lesson strong {
+  font-size: 1.4rem;
+  margin: 0.25rem 0;
+}
+.next-lesson span {
+  font-size: 0.925rem;
+  color: var(--muted);
+}
+.tool-row {
+  border-top: 1px solid var(--line);
+  position: relative;
+  padding-top: 0.25rem;
+}
+.tool-row > a,
+.tool-row summary {
+  line-height: 44px;
+}
+.home-projects {
+  margin-top: clamp(2.6rem, 5vw, 4.5rem);
+}
+.home-projects .github-projects a {
+  padding: 1rem 0;
+  gap: 1rem;
+}
+.home-projects .github-projects strong {
+  font-size: 1.24rem;
+  font-weight: 500;
+}
+@media (max-width: 960px) {
+  .home .frame {
+    aspect-ratio: 2.25;
+  }
+}
+@media (max-width: 740px) {
+  .home .cover {
+    margin: 0 -1.125rem;
+  }
+  .home .frame {
+    aspect-ratio: 1.48;
+  }
+  .home .cover-caption {
+    padding: 3.5rem 1.125rem 1.125rem;
+  }
+  .home .cover-caption a {
+    font-size: 0.82rem;
+  }
+  .home .cover-credit strong {
+    font-size: 1.9rem;
+  }
+  .home-index {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.8rem;
+    margin-top: 1.75rem;
+  }
+  .home .section-title {
+    min-height: 0;
+    padding-bottom: 0.6rem;
+  }
+  .home .section-title h2 {
+    font-size: 1.42rem;
+  }
+  .home-writing .article-list > a {
+    padding-block: 1.15rem;
+    gap: 0.3rem;
+  }
+  .home-writing .article-list strong {
+    font-size: 1.28rem;
+    line-height: 1.5;
+  }
+  .home-writing .article-list p {
+    margin-top: 0.4rem;
+    font-size: 0.9rem;
+  }
+  .next-lesson {
+    padding-block: 1rem;
+  }
+}

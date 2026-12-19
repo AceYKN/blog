@@ -8,7 +8,7 @@ const src = (file: string, width: number) => withBasePath(base, 'photos/' + file
 const fallback = `url("${src(photos[0].file, 800)}")`
 const sizes = gallery
   ? '(max-width: 740px) 94vw, (max-width: 1250px) 56vw, 680px'
-  : '(max-width: 740px) 100vw, (max-width: 960px) 57vw, (max-width: 1250px) 62vw, 760px'
+  : '(max-width: 740px) 100vw, (max-width: 1244px) 90vw, 1120px'
 
 // Stage the actual responsive image, not a second request for a guessed screen size.
 let sequence = 0
@@ -112,9 +112,12 @@ const gestures = gallery ? { onTouchstartPassive: startSwipe, onTouchendPassive:
       </TransitionGroup>
       <span v-if="failed" class="photo-error" role="status">這張相片暫時打不開。</span>
     </div>
-    <figcaption v-if="!gallery" class="cover-credit" :class="{ pending: !shown }">
-      <strong>{{ photo.title }}</strong>
-      <a :href="photo.source" rel="noreferrer" target="_blank">{{ photo.author }}</a>
+    <figcaption v-if="!gallery" class="cover-caption" :class="{ pending: !shown }">
+      <span class="cover-credit">
+        <strong>{{ photo.title }}</strong>
+        <a :href="photo.source" rel="noreferrer" target="_blank">{{ photo.author }}</a>
+      </span>
+      <NuxtLink to="/photos" :prefetch="false">攝影集 <span aria-hidden="true">→</span></NuxtLink>
     </figcaption>
     <figcaption v-else>
       <span aria-live="polite" :class="{ pending: !shown }"

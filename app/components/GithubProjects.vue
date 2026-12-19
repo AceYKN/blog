@@ -10,7 +10,7 @@ const visibleRepos = computed(() =>
     <a v-for="repo in visibleRepos" :key="repo.id" :href="repo.html_url" target="_blank" rel="noreferrer">
       <div>
         <strong>{{ repo.name }} <small>↗</small></strong>
-        <p v-if="repo.description">{{ repo.description }}</p>
+        <p v-if="!limit && repo.description">{{ repo.description }}</p>
       </div>
       <small>{{ repo.language }}</small>
     </a>

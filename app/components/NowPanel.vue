@@ -90,21 +90,22 @@ function toggle(event: Event) {
 }
 </script>
 <template>
-  <section class="now-panel">
-    <h1>
-      <span class="sr-only">AceYKN 的筆記</span
-      ><NuxtLink to="/schedule" aria-label="今天的課表"
-        ><template v-if="date"
-          ><em>{{ Number(date.slice(5, 7)) }}</em
-          ><i>/</i><em>{{ date.slice(-2) }}</em></template
-        ><template v-else>日程</template></NuxtLink
-      >
-    </h1>
-    <div class="today-line">
-      <span
-        >{{ weekday }}<template v-if="week">&emsp; 第 {{ week }} 週</template></span
-      ><time>{{ clock }} 臺北</time>
-    </div>
+  <section class="now-panel" aria-label="日程">
+    <header class="today">
+      <h2>
+        <NuxtLink to="/schedule" aria-label="今天的課表"
+          ><template v-if="date"
+            ><em>{{ Number(date.slice(5, 7)) }}</em
+            ><i>/</i><em>{{ date.slice(-2) }}</em></template
+          ><template v-else>日程</template></NuxtLink
+        >
+      </h2>
+      <div class="today-line">
+        <span
+          >{{ weekday }}<template v-if="week">&emsp; 第 {{ week }} 週</template></span
+        ><time>{{ clock }} 臺北</time>
+      </div>
+    </header>
     <NuxtLink
       class="next-lesson"
       :to="lesson ? { path: '/schedule', query: { view: 'week', week: getTeachingWeek(lesson.date) } } : '/schedule'"

@@ -19,7 +19,9 @@ test('home only credits the decoded cover and has no gallery controls', async ({
   const credit = page.locator('.cover-credit a')
   await expect(image).toHaveCount(1)
   await expect(credit).toBeHidden()
-  await expect(page.locator('.home-index .chapter').first()).toBeVisible()
+  await expect(page.locator('.home-writing .article-list a').first()).toBeVisible()
+  await expect(page.locator('main a[href*="/notes/"]')).toHaveCount(0)
+  await expect(page.locator('.site-header nav a[href$="/library"]')).toBeVisible()
   await expect(page.locator('.cover button')).toHaveCount(0)
   const source = await image.evaluate((el: HTMLImageElement) => el.currentSrc)
   const expected = photos.find((item) => source.includes('/photos/' + item.file + '-'))!

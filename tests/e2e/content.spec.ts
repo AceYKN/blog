@@ -283,7 +283,7 @@ test.describe('published content and reading', () => {
     await toggle.press('Enter')
     await expect(input).toHaveValue('Vue')
     await tools.locator('a').last().press('Tab')
-    const next = page.locator('.chapter-index .section-title a').first()
+    const next = page.locator('.home-projects .section-title a')
     await expect(next).toBeFocused()
     await expect(tools).toBeHidden()
     await next.click({ trial: true })

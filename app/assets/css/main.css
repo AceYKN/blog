@@ -1,4 +1,5 @@
 @import './reading.css';
+@import './home.css';
 @import './schedule.css';
 @import './pwa.css';
 
@@ -306,57 +307,6 @@ a:is(:hover, :focus-visible) .story-title {
   grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
   gap: clamp(32px, 5vw, 68px);
 }
-.cover-spread {
-  margin-top: clamp(24px, 3vw, 42px);
-}
-.cover-spread .cover {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: 1fr auto;
-}
-.cover-spread .frame {
-  aspect-ratio: auto;
-  touch-action: auto;
-}
-/* Keep the spread stable while the photograph and today's schedule load. */
-.cover-spread .frame::before {
-  display: block;
-  content: '';
-  aspect-ratio: 1.78;
-}
-@supports (mask-image: linear-gradient(black, transparent)) {
-  .cover-spread .frame {
-    margin-inline-end: -16%;
-    mask-image: linear-gradient(to right, #000 63%, #000e 70%, #0005 83%, #0001 90%, transparent 97%);
-  }
-}
-.cover-credit {
-  justify-content: flex-start;
-  gap: 0.8rem;
-  min-height: 54px;
-  font-size: 0.875rem;
-}
-.cover-credit strong {
-  font-size: 1.06rem;
-  color: var(--ink);
-}
-.cover-credit a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.8rem;
-  min-height: 44px;
-  overflow-wrap: anywhere;
-}
-.cover-credit a::before {
-  content: '';
-  width: 1.75rem;
-  height: 1px;
-  background: var(--line);
-}
-.cover-credit a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
 .cover .pending {
   visibility: hidden;
 }
@@ -374,7 +324,7 @@ a:is(:hover, :focus-visible) .story-title {
   .frame {
     background: var(--fallback) center 70% / cover;
   }
-  .cover-spread .frame {
+  .home .frame {
     background-position: center 37%;
   }
   .cover button {
@@ -410,53 +360,6 @@ figcaption div {
   flex-shrink: 0;
   margin-right: -10px;
 }
-.now-panel {
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  min-width: 0;
-}
-.now-panel h1 {
-  font-size: clamp(4.3rem, 8.8vw, 7rem);
-  letter-spacing: -0.045em;
-  line-height: 1.02;
-}
-.now-panel h1 i {
-  color: var(--blue);
-  font-weight: 400;
-  font-size: 0.78em;
-  margin: 0 0.17em;
-}
-.today-line {
-  margin-top: 0.7rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.next-lesson {
-  display: grid;
-  align-content: center;
-  gap: 0.25rem;
-  flex: 1;
-  padding: 1.25rem 0;
-  font-size: 0.95rem;
-}
-.next-lesson strong {
-  font-size: clamp(1.4rem, 2.2vw, 1.9rem);
-  margin: 0.28rem 0;
-}
-.next-lesson span {
-  color: var(--muted);
-}
-.tool-row {
-  border-top: 1px solid var(--line);
-  min-height: 54px;
-  position: relative;
-}
-.tool-row > a,
-.tool-row summary {
-  line-height: 44px;
-}
 .tools {
   position: absolute;
   right: 0;
@@ -478,34 +381,12 @@ figcaption div {
 .tools div {
   gap: 1rem;
 }
-.home-index {
-  margin-top: clamp(1.8rem, 3.2vw, 3rem);
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-}
-.section-title {
-  border-top: 1px solid var(--ink);
-  padding-top: 1.25rem;
-  margin-bottom: 0.7rem;
-  align-items: baseline;
-}
-.section-title em {
-  font-size: 1.4em;
-  letter-spacing: -0.045em;
-  margin-right: 0.16em;
-}
-.chapter,
 .resume {
   display: flex;
-  gap: 1.45rem;
-  padding: 0.65rem 0;
+  gap: 1rem;
   align-items: baseline;
-}
-.chapter i {
-  font: italic 1.12rem var(--serif);
-  color: var(--muted);
-}
-.home-projects {
-  margin-top: 3.2rem;
+  padding: 0.8rem 0;
+  overflow-wrap: anywhere;
 }
 .article-list > a,
 .github-projects a {
@@ -520,7 +401,7 @@ figcaption div {
 .article-list > a {
   grid-template-columns: 10rem minmax(0, 1fr);
 }
-.article-list:not(.compact) strong,
+.article-list strong,
 .github-projects strong {
   font-size: clamp(1.3rem, 2.2vw, 1.75rem);
 }
@@ -534,13 +415,6 @@ figcaption div {
 .entry-meta {
   gap: 1rem;
   font-variant-numeric: tabular-nums;
-}
-.compact > a {
-  display: flex;
-  flex-direction: column;
-  gap: 0.18rem;
-  border: none;
-  padding: 0.65rem 0;
 }
 .tag-list {
   margin-top: 1.25rem;
@@ -659,9 +533,6 @@ body:has(dialog[open]) {
     gap: 2rem;
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   }
-  .cover-spread .frame::before {
-    aspect-ratio: 1.32;
-  }
   .frame {
     aspect-ratio: 1.25;
   }
@@ -722,68 +593,6 @@ body:has(dialog[open]) {
   .frame {
     aspect-ratio: 1.7;
   }
-  .cover-spread {
-    gap: 0.65rem;
-    margin-top: 0;
-  }
-  .cover-spread .frame {
-    margin-inline: -1.125rem;
-  }
-  .cover-spread .frame::before {
-    aspect-ratio: 1.58;
-  }
-  @supports (mask-image: linear-gradient(black, transparent)) {
-    .cover-spread .frame {
-      margin-bottom: -1.25rem;
-      mask-image: linear-gradient(to bottom, #000 76%, #000e calc(100% - 2rem), #0002 calc(100% - 1rem), transparent);
-    }
-  }
-  .cover-credit {
-    min-height: 44px;
-    z-index: 1;
-  }
-  .now-panel {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.5rem 1.5rem;
-  }
-  .now-panel h1 {
-    font-size: clamp(3.2rem, 12vw, 4.5rem);
-  }
-  .today-line {
-    align-items: flex-end;
-    flex-direction: column;
-    border: 0;
-    padding: 0;
-    margin: 0;
-    justify-content: center;
-  }
-  .next-lesson,
-  .tool-row {
-    grid-column: 1/-1;
-  }
-  .next-lesson {
-    border-top: 1px solid var(--ink);
-    padding: 0.9rem 0 0.35rem;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.9rem;
-  }
-  .next-lesson small,
-  .next-lesson strong {
-    width: 100%;
-    margin: 0;
-  }
-  .next-lesson strong {
-    font-size: 1.35rem;
-  }
-  .tool-row {
-    border: 0;
-    min-height: 44px;
-  }
-  .home-index {
-    margin-top: 1rem;
-  }
   .article-list > a {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.4rem;
@@ -824,7 +633,7 @@ body:has(dialog[open]) {
   .frame .photo-leave-to {
     opacity: 0;
   }
-  .cover-credit:not(.pending),
+  .cover-caption:not(.pending),
   .tool-row details[open] .tools {
     animation: fade 180ms var(--ease);
   }
@@ -842,7 +651,8 @@ body:has(dialog[open]) {
   .home > div {
     animation: reveal 0.34s var(--ease) backwards;
   }
-  .home > div:nth-child(2) {
+  .home-projects {
+    animation: reveal 0.34s var(--ease) backwards;
     animation-delay: 35ms;
   }
   ::view-transition-group(*) {
