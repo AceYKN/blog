@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { courses, sectionTimes, semester } from '~/config/schedule'
+import { courses, examTimes, sectionTimes, semester } from '~/config/schedule'
 import {
   formatScheduleDuration,
   getCourseTemporalStates,
@@ -231,6 +231,38 @@ describe('schedule time states', () => {
       { weeks: [3], dates: ['2026-09-20'], entries: [lab], status: { type: 'makeup', lessonDate: '2026-10-05' } }
     ])
     expect(groups.find((group) => group.dates.includes('2026-09-14'))?.isSelected).toBe(false)
+  })
+})
+
+describe('exam weeks', () => {
+  it('uses the four exam periods instead of class periods', () => {
+    const dates = [...getWeekDates(19), ...getWeekDates(20)]
+    const entries = dates.flatMap((date) =>
+      getCoursesForDate(date).map((course) => {
+        const range = getCourseTimeRange(course)
+        return [date, range.startLabel, range.endLabel, course.room].join(' ')
+      })
+    )
+    expect(entries).toEqual([
+      '2027-01-04 10:30 12:30 2310',
+      '2027-01-05 08:00 10:00 1309',
+      '2027-01-05 14:00 16:00 3J201',
+      '2027-01-06 08:00 10:00 3J101',
+      '2027-01-06 16:30 18:30 3J301',
+      '2027-01-07 10:30 12:30 3J301',
+      '2027-01-08 08:00 10:00 1306',
+      '2027-01-08 14:00 16:00 3J201',
+      '2027-01-08 16:30 18:30 1306',
+      '2027-01-11 08:00 10:00 1306',
+      '2027-01-11 10:30 12:30 2505'
+    ])
+  })
+
+  it('changes the active exam at the actual end time', () => {
+    expect(getCurrentTimeMarker(11 * 60 + 30, examTimes)).toMatchObject({ row: 2, progress: 0.5 })
+    expect(nextClass('2027-01-08', '15:59')?.course.title).toBe('计算机组成原理')
+    expect(nextClass('2027-01-08', '16:00')?.course.title).toBe('设计模式与UML')
+    expect(nextClass('2027-01-11', '12:30')).toBeUndefined()
   })
 })
 

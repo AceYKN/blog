@@ -755,3 +755,20 @@
     animation: reveal 280ms var(--ease);
   }
 }
+
+.schedule-week__grid--exams .schedule-time-axis,
+.schedule-week__grid--exams .schedule-day__slots {
+  grid-template-rows: repeat(4, 9rem);
+}
+.schedule-week__grid--exams .schedule-day__slots {
+  background: repeating-linear-gradient(to bottom, transparent 0 calc(9rem - 1px), var(--line) calc(9rem - 1px) 9rem);
+}
+.schedule-week__grid--exams .schedule-course {
+  justify-content: center;
+}
+.schedule-week__grid--exams .schedule-course strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}

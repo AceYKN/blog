@@ -1,4 +1,4 @@
-export type CourseKind = 'theory' | 'lab' | 'computer'
+export type CourseKind = 'theory' | 'lab' | 'computer' | 'exam'
 
 export interface WeekRule {
   start: number
@@ -335,4 +335,25 @@ export const courses: Course[] = [
     totalHours: 36,
     credits: 2.0
   }
+]
+
+export const examTimes = [
+  { section: 1, start: '08:00', end: '10:00' },
+  { section: 2, start: '10:30', end: '12:30' },
+  { section: 3, start: '14:00', end: '16:00' },
+  { section: 4, start: '16:30', end: '18:30' }
+] as const
+
+export const exams = [
+  { date: '2027-01-04', section: 2, title: '人工智能（双语）', room: '2310' },
+  { date: '2027-01-05', section: 1, title: '数据结构', room: '1309' },
+  { date: '2027-01-05', section: 3, title: '习近平新时代中国特色社会主义思想概论', room: '3J201' },
+  { date: '2027-01-06', section: 1, title: '机器学习', room: '3J101' },
+  { date: '2027-01-06', section: 4, title: 'Web 数据挖掘（双语）', room: '3J301' },
+  { date: '2027-01-07', section: 2, title: 'IT项目管理（双语）（含上机）', room: '3J301' },
+  { date: '2027-01-08', section: 1, title: '软件测试（双语）', room: '1306' },
+  { date: '2027-01-08', section: 3, title: '计算机组成原理', room: '3J201' },
+  { date: '2027-01-08', section: 4, title: '设计模式与UML', room: '1306' },
+  { date: '2027-01-11', section: 1, title: '计算机网络', room: '1306' },
+  { date: '2027-01-11', section: 2, title: '大学语文', room: '2505' }
 ]

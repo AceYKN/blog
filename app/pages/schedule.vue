@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { readStorage, writeStorage } from '~/utils/storage'
-import { courses, sectionTimes, semester, type Course, type CourseKind } from '~/config/schedule'
+import { courses, examTimes, sectionTimes, semester, type Course, type CourseKind } from '~/config/schedule'
 import { courseColorStyleVars, schedulePaletteForCourses } from '~/utils/course-colors'
 import {
+  examCourses,
   formatScheduleDuration,
   formatWeekRules,
   getAdjacentMonth,
@@ -39,8 +40,7 @@ const storedView = ref<View | null>(null)
 const isMounted = ref(false)
 let clockTimer: number | undefined
 
-const coursePalette = schedulePaletteForCourses(courses)
-const courseKindLabels: Record<CourseKind, string> = { theory: '理論', lab: '實驗', computer: '上機' }
+const courseKindLabels: Record<CourseKind, string> = { theory: '理論', lab: '實驗', computer: '上機', exam: '期末考試' }
 const originalCourseText: Record<string, string> = {
   數據結構實驗: '数据结构实验',
   'Web 數據挖掘（雙語）': 'Web 数据挖掘（双语）',
@@ -67,6 +67,12 @@ const originalCourseText: Record<string, string> = {
   張雨禾: '张雨禾',
   龔曉慶: '龚晓庆',
   孫霞: '孙霞'
+}
+
+const coursePalette = schedulePaletteForCourses(courses)
+for (const exam of examCourses) {
+  const lesson = courses.find((course) => displayCourseText(course.title).replace('★', '') === exam.title)
+  if (lesson) coursePalette.set(exam.id, coursePalette.get(lesson.id)!)
 }
 
 function getQueryValue(key: string) {
@@ -115,6 +121,8 @@ const selectedMonth = computed(() => {
 })
 const monthGrid = computed(() => getMonthGrid(selectedMonth.value))
 const weekDates = computed(() => getWeekDates(selectedWeek.value))
+const isExamWeek = computed(() => examCourses.some((exam) => weekDates.value.includes(exam.date)))
+const timeSlots = computed(() => (isExamWeek.value ? examTimes : sectionTimes))
 const weekRange = computed(() => getWeekRangeLabel(selectedWeek.value))
 const monthName = computed(() => getMonthName(selectedMonth.value))
 
@@ -134,7 +142,7 @@ const todaySummary = computed<TodayScheduleState | null>(() => {
 })
 const currentTimeMarker = computed(() => {
   if (!isRealtimeView.value || !currentClock.value) return null
-  return getCurrentTimeMarker(currentClock.value.minutes)
+  return getCurrentTimeMarker(currentClock.value.minutes, timeSlots.value)
 })
 const summaryCourse = computed(() => {
   const summary = todaySummary.value
@@ -150,21 +158,22 @@ const summaryCountdown = computed(() => {
   const summary = todaySummary.value
   if (!summary || (summary.type !== 'current' && summary.type !== 'next')) return ''
   return summary.type === 'current'
-    ? `距离下课 ${formatScheduleDuration(summary.remainingMinutes)}`
-    : `距离上课 ${formatScheduleDuration(summary.startsInMinutes)}`
+    ? `距离${isExamWeek.value ? '交卷' : '下课'} ${formatScheduleDuration(summary.remainingMinutes)}`
+    : `距离${isExamWeek.value ? '开考' : '上课'} ${formatScheduleDuration(summary.startsInMinutes)}`
 })
 const summaryMessage = computed(() => {
   const summary = todaySummary.value
-  if (summary?.type === 'finished') return '今天课程结束'
+  if (summary?.type === 'finished') return isExamWeek.value ? '今天考试结束' : '今天课程结束'
   if (summary?.type === 'empty') {
+    if (isExamWeek.value) return '今天没有考试'
     const label = todayKey.value ? getStatusLabel(todayKey.value) : ''
     return `今天没有课程${label ? ` · ${label}` : ''}`
   }
   return ''
 })
 
-function courseTime(startSection: number, endSection: number) {
-  const range = getCourseTimeRange({ startSection, endSection })
+function courseTime(course: Course) {
+  const range = getCourseTimeRange(course)
   return `${range.startLabel}–${range.endLabel}`
 }
 
@@ -184,8 +193,8 @@ function temporalStateFor(date: string, course: Course): CourseTemporalState | u
 
 function temporalStateLabel(state: CourseTemporalState | undefined) {
   if (state === 'ended') return '已结束'
-  if (state === 'current') return '正在上课'
-  if (state === 'next') return '下一节'
+  if (state === 'current') return isExamWeek.value ? '考试中' : '正在上课'
+  if (state === 'next') return isExamWeek.value ? '下一场' : '下一节'
   if (state === 'later') return '稍后'
   return ''
 }
@@ -206,8 +215,9 @@ function courseAriaLabel(date: string, course: Course) {
   const state = temporalStateFor(date, course)
   const status = temporalStateLabel(state)
   return [
+    course.kind === 'exam' ? '期末考試' : '',
     displayCourseText(course.title),
-    courseTime(course.startSection, course.endSection),
+    courseTime(course),
     displayCourseText(course.campus),
     displayCourseText(course.room),
     displayCourseText(course.teacher),
@@ -339,7 +349,7 @@ function handleVisibilityChange() {
 const selectedCourse = computed(() => selectedOccurrence.value?.course)
 const selectedCourseTimeslotGroups = computed(() => {
   const occurrence = selectedOccurrence.value
-  if (!occurrence) return []
+  if (!occurrence || occurrence.course.kind === 'exam') return []
   return getTimeslotSemesterSchedule(occurrence.course, selectedWeek.value, occurrence.date)
 })
 
@@ -427,14 +437,14 @@ useSeoMeta({
       <div>
         <h2>第 {{ selectedWeek }} 教學週</h2>
       </div>
-      <p>{{ weekRange }}</p>
+      <p>{{ weekRange }}<span v-if="isExamWeek"> · 期末考試</span></p>
     </header>
 
     <aside v-if="isRealtimeView && todaySummary" class="schedule-now-summary" aria-label="今日课程状态">
       <p class="schedule-now-summary__eyebrow">{{ summaryEyebrow }}</p>
       <div v-if="summaryCourse" class="schedule-now-summary__body">
         <strong>{{ displayCourseText(summaryCourse.title) }}</strong>
-        <span>{{ courseTime(summaryCourse.startSection, summaryCourse.endSection) }} · {{ displayCourseText(summaryCourse.room) }}</span>
+        <span>{{ courseTime(summaryCourse) }} · {{ displayCourseText(summaryCourse.room) }}</span>
       </div>
       <div v-else class="schedule-now-summary__body">
         <strong>{{ summaryMessage }}</strong>
@@ -443,10 +453,10 @@ useSeoMeta({
     </aside>
 
     <div class="schedule-week__scroll">
-      <div class="schedule-week__grid">
+      <div class="schedule-week__grid" :class="{ 'schedule-week__grid--exams': isExamWeek }">
         <div class="schedule-time-axis" aria-hidden="true">
-          <div v-for="time in sectionTimes" :key="time.section" class="schedule-time-slot" :style="{ gridRow: getGridRow(time.section) }">
-            <strong>{{ String(time.section).padStart(2, '0') }}</strong>
+          <div v-for="time in timeSlots" :key="time.section" class="schedule-time-slot" :style="{ gridRow: getGridRow(time.section) }">
+            <strong v-if="isExamWeek">第{{ time.section }}場</strong><strong v-else>{{ String(time.section).padStart(2, '0') }}</strong>
             <span>{{ time.start }}<br />{{ time.end }}</span>
           </div>
         </div>
@@ -499,7 +509,8 @@ useSeoMeta({
     </div>
 
     <aside class="schedule-legend" aria-label="日程提示">
-      <p>窄屏可左右滑動查看週末；每門課使用固定的獨立顏色，假期不顯示常規課程，調課日則按校曆執行指定日期的課表。</p>
+      <p v-if="isExamWeek">期末考試 · 點選科目查看考試時間與考場。</p>
+      <p v-else>窄屏可左右滑動查看週末；每門課使用固定的獨立顏色，假期不顯示常規課程，調課日則按校曆執行指定日期的課表。</p>
     </aside>
   </section>
 
@@ -527,7 +538,9 @@ useSeoMeta({
         <span v-if="monthCourseCount(date)" class="schedule-month-day__dots" aria-hidden="true">
           <i v-for="dot in Math.min(5, monthCourseCount(date))" :key="dot" />
         </span>
-        <span v-if="monthCourseCount(date)" class="schedule-month-day__courses">{{ monthCourseCount(date) }} COURSES</span>
+        <span v-if="monthCourseCount(date)" class="schedule-month-day__courses"
+          >{{ monthCourseCount(date) }} {{ getCoursesForDate(date)[0]?.kind === 'exam' ? '場考試' : 'COURSES' }}</span
+        >
         <span v-else-if="!getStatusLabel(date)" class="schedule-month-day__empty">—</span>
       </button>
     </div>
@@ -555,25 +568,25 @@ useSeoMeta({
         <div>
           <dt>時間</dt>
           <dd>
-            {{ courseTime(selectedCourse.startSection, selectedCourse.endSection) }} · 第 {{ selectedCourse.startSection }}–{{
-              selectedCourse.endSection
-            }}
-            節
+            {{ courseTime(selectedCourse)
+            }}<template v-if="selectedCourse.kind !== 'exam'">
+              · 第 {{ selectedCourse.startSection }}–{{ selectedCourse.endSection }} 節</template
+            >
           </dd>
         </div>
-        <div>
+        <div v-if="selectedCourse.campus">
           <dt>校區</dt>
           <dd>{{ displayCourseText(selectedCourse.campus) }}</dd>
         </div>
         <div>
-          <dt>場地</dt>
+          <dt>{{ selectedCourse.kind === 'exam' ? '考場' : '場地' }}</dt>
           <dd>{{ displayCourseText(selectedCourse.room) }}</dd>
         </div>
-        <div>
+        <div v-if="selectedCourse.teacher">
           <dt>教師</dt>
           <dd>{{ displayCourseText(selectedCourse.teacher) }}</dd>
         </div>
-        <div>
+        <div v-if="selectedCourse.kind !== 'exam'">
           <dt>原定週次</dt>
           <dd>{{ formatWeekRules(selectedCourse.weekRules) }}</dd>
         </div>

@@ -11,6 +11,7 @@ const lesson = computed(() => (date.value ? nextClass(date.value, clock.value) :
 const label = computed(() => {
   const next = lesson.value
   if (!next) return '本學期沒有後續課程'
+  if (next.course.kind === 'exam') return next.date === date.value && next.start <= clock.value ? '考試中' : '下一場考試'
   if (next.date !== date.value) return (getCoursesForDate(date.value).length ? '今天的課已結束' : '今天沒有課') + '，下一堂'
   return next.start <= clock.value ? '上課中' : '下一堂課'
 })
@@ -114,7 +115,7 @@ function toggle(event: Event) {
       <template v-if="lesson"
         ><strong>{{ lesson.course.title }}</strong>
         <span>{{ getDateLabel(lesson.date) }}&emsp;{{ lesson.start }}–{{ lesson.end }}</span>
-        <span>{{ lesson.course.campus }}&emsp;{{ lesson.course.room }}</span></template
+        <span>{{ lesson.course.kind === 'exam' ? '考場' : lesson.course.campus }}&emsp;{{ lesson.course.room }}</span></template
       >
     </NuxtLink>
     <div class="tool-row">

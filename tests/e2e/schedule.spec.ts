@@ -2,6 +2,36 @@ import { expect, test } from '@playwright/test'
 import { contrastRatio } from '../../app/utils/course-colors'
 
 test.describe('AceYKN schedule', () => {
+  test('shows finals on the home page and in both schedule views', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-01-08T08:15:00Z'))
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('./')
+    const next = page.locator('.next-lesson')
+    await expect(next).toContainText('下一場考試')
+    await expect(next).toContainText('设计模式与UML')
+    await next.click()
+    const rows = page.locator('.schedule-day__slots .schedule-course')
+    await expect(rows).toHaveCount(9)
+    await expect(page.locator('.schedule-time-slot')).toHaveCount(4)
+    await expect(page.locator('.schedule-now-summary')).toContainText('距离开考 15 分钟')
+    const last = rows.last()
+    await expect(last).toHaveAccessibleName(/设计模式与UML.*16:30–18:30.*1306/)
+    await expect(last).toHaveCSS('grid-row-start', '4')
+    await last.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('期末考試')
+    await expect(dialog).toContainText('16:30–18:30')
+    await expect(dialog).toContainText('考場')
+    await expect(dialog).not.toContainText('原定週次')
+    await page.getByRole('button', { name: '關閉課程詳情' }).click()
+    await page.getByRole('button', { name: '月曆' }).click()
+    const day = page.locator('.schedule-month-day:has(time[datetime="2027-01-11"])')
+    await expect(day).toContainText('2 場考試')
+    await day.click()
+    await expect(rows).toHaveCount(2)
+    await expect(rows.first()).toContainText('计算机网络')
+  })
+
   test('shows Japanese weekdays on the home page and both calendar views', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-09-13T16:01:00Z'))
     await page.goto('./')

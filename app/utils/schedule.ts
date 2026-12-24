@@ -1,4 +1,4 @@
-import { courses, sectionTimes, semester, type Course, type WeekRule } from '~/config/schedule'
+import { courses, exams, examTimes, sectionTimes, semester, type Course, type WeekRule } from '~/config/schedule'
 
 export const weekdayNames = ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '日曜日'] as const
 
@@ -128,6 +128,23 @@ export function getDayStatus(key: string): DayStatus {
   return { type: 'normal' }
 }
 
+export const examCourses = exams.map(({ date, section, title, room }): Course & { date: string } => {
+  const week = getTeachingWeek(date)!
+  return {
+    id: `exam-${date}-${section}`,
+    date,
+    title,
+    room,
+    kind: 'exam',
+    day: weekdayIndex(date),
+    startSection: section,
+    endSection: section,
+    weekRules: [{ start: week, end: week }],
+    campus: '',
+    teacher: ''
+  }
+})
+
 export function getCoursesForDate(key: string) {
   const status = getDayStatus(key)
   if (status.type === 'holiday') return []
@@ -137,7 +154,8 @@ export function getCoursesForDate(key: string) {
   if (!week) return []
 
   const weekday = weekdayIndex(lessonDate)
-  return courses.filter((course) => course.day === weekday && isCourseWeek(course, week))
+  const lessons = courses.filter((course) => course.day === weekday && isCourseWeek(course, week))
+  return lessons.concat(examCourses.filter((exam) => exam.date === key))
 }
 
 export function getDateLabel(key: string) {
@@ -227,9 +245,10 @@ export function getTaipeiClock(date: Date = new Date()): CurrentClock {
   }
 }
 
-export function getCourseTimeRange(course: Pick<Course, 'startSection' | 'endSection'>): CourseTimeRange {
-  const start = sectionTimes.find((item) => item.section === course.startSection)!
-  const end = sectionTimes.find((item) => item.section === course.endSection)!
+export function getCourseTimeRange(course: Pick<Course, 'startSection' | 'endSection' | 'kind'>): CourseTimeRange {
+  const times = course.kind === 'exam' ? examTimes : sectionTimes
+  const start = times.find((item) => item.section === course.startSection)!
+  const end = times.find((item) => item.section === course.endSection)!
 
   return {
     startMinute: minutesFromLabel(start.start),
@@ -305,19 +324,22 @@ export function formatDuration(minutes: number) {
   return formatScheduleDuration(minutes)
 }
 
-export function getCurrentTimeMarker(minutes: number): CurrentTimeMarker | null {
-  const firstStart = minutesFromLabel(sectionTimes[0]!.start)
-  const lastEnd = minutesFromLabel(sectionTimes.at(-1)!.end)
+export function getCurrentTimeMarker(
+  minutes: number,
+  times: readonly { section: number; start: string; end: string }[] = sectionTimes
+): CurrentTimeMarker | null {
+  const firstStart = minutesFromLabel(times[0]!.start)
+  const lastEnd = minutesFromLabel(times.at(-1)!.end)
   if (minutes < firstStart || minutes > lastEnd) return null
 
-  const sectionRanges = sectionTimes.map((section) => ({
+  const sectionRanges = times.map((section) => ({
     row: getGridRow(section.section),
     startMinute: minutesFromLabel(section.start),
     endMinute: minutesFromLabel(section.end)
   }))
 
-  for (const [index, section] of sectionTimes.entries()) {
-    const nextSection = sectionTimes[index + 1]
+  for (const [index, section] of times.entries()) {
+    const nextSection = times[index + 1]
     if (!nextSection) continue
 
     const gapStart = minutesFromLabel(section.end)
@@ -390,7 +412,7 @@ export function getTimeslotSemesterSchedule(
 
     const week = getTeachingWeek(date)!
     const entries = getCoursesForDate(date)
-      .filter((course) => course.startSection <= target.endSection && target.startSection <= course.endSection)
+      .filter((course) => course.kind !== 'exam' && course.startSection <= target.endSection && target.startSection <= course.endSection)
       .sort((left, right) => left.startSection - right.startSection || left.id.localeCompare(right.id))
     if (status.type === 'makeup' && !entries.length) continue
 
@@ -415,7 +437,10 @@ export function nextClass(day: string, time: string) {
   for (let date = day < semester.start ? semester.start : day; date <= semester.end; date = addDays(date, 1)) {
     const course = getCoursesForDate(date)
       .sort((a, b) => a.startSection - b.startSection)
-      .find((item) => date !== day || sectionTimes[item.endSection - 1]!.end > time)
-    if (course) return { date, course, start: sectionTimes[course.startSection - 1]!.start, end: sectionTimes[course.endSection - 1]!.end }
+      .find((item) => date !== day || getCourseTimeRange(item).endLabel > time)
+    if (course) {
+      const { startLabel, endLabel } = getCourseTimeRange(course)
+      return { date, course, start: startLabel, end: endLabel }
+    }
   }
 }
