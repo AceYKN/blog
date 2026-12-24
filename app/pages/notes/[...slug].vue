@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { entryTitle, entryUrl, sourcePath, type LibraryEntry } from '~/utils/library'
+import { canonicalPageUrl } from '~~/lib/content-identity.mjs'
+import { entryTitle, entryUrl, sourcePath, sectionFor, type LibraryEntry } from '~/utils/library'
 import { noteMetadata } from '~/data/note-metadata'
 import { repositoryEditUrl } from '~/config/site'
 import { readerBody } from '~/utils/content'
@@ -13,12 +14,12 @@ const breadcrumb = () => ({
   '@type': 'BreadcrumbList',
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: '首頁', item: `${siteUrl.replace(/\/$/, '')}/` },
-    { '@type': 'ListItem', position: 2, name: '課程筆記', item: `${siteUrl.replace(/\/$/, '')}/library` },
+    { '@type': 'ListItem', position: 2, name: '課程筆記', item: `${siteUrl.replace(/\/$/, '')}/library/` },
     {
       '@type': 'ListItem',
       position: 3,
       name: note.value ? entryTitle(note.value) : '課程筆記',
-      item: `${siteUrl.replace(/\/$/, '')}${route.path}`
+      item: canonicalPageUrl(siteUrl, route.path)
     }
   ]
 })
@@ -47,11 +48,13 @@ const metadata = computed(() => (note.value ? noteMetadata[sourcePath(note.value
 
 useSeoMeta({
   title: () => (note.value ? entryTitle(note.value) : '課程筆記'),
-  description: () => (note.value ? note.value.description || sourcePath(note.value) : '載入課程筆記中。'),
+  description: () =>
+    note.value ? note.value.description || `${sectionFor(note.value)}課程筆記：${entryTitle(note.value)}。` : '載入課程筆記中。',
   ogTitle: () => (note.value ? entryTitle(note.value) : '課程筆記'),
-  ogDescription: () => (note.value ? note.value.description || sourcePath(note.value) : '載入課程筆記中。'),
+  ogDescription: () =>
+    note.value ? note.value.description || `${sectionFor(note.value)}課程筆記：${entryTitle(note.value)}。` : '載入課程筆記中。',
   ogType: 'article',
-  ogUrl: () => `${siteUrl.replace(/\/$/, '')}${route.path}`,
+  ogUrl: () => canonicalPageUrl(siteUrl, route.path),
   twitterCard: 'summary_large_image'
 })
 
@@ -77,9 +80,9 @@ useHead(() => {
             {
               '@type': 'LearningResource',
               headline: entryTitle(note.value),
-              description: note.value.description || sourcePath(note.value),
+              description: note.value.description || `${sectionFor(note.value)}課程筆記：${entryTitle(note.value)}。`,
               dateModified: metadata.value?.updatedAt,
-              mainEntityOfPage: `${siteUrl.replace(/\/$/, '')}${route.path}`,
+              mainEntityOfPage: canonicalPageUrl(siteUrl, route.path),
               author: { '@id': `${siteUrl.replace(/\/$/, '')}/#aceykn` },
               publisher: { '@id': `${siteUrl.replace(/\/$/, '')}/#aceykn` },
               isAccessibleForFree: true

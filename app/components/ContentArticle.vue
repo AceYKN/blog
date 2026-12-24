@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { canonicalPageUrl } from '~~/lib/content-identity.mjs'
 import { repositoryEditUrl } from '~/config/site'
 import { absoluteSiteUrl } from '~/utils/url'
 import { readerBody } from '~/utils/content'
@@ -30,9 +31,9 @@ const breadcrumb = () => ({
       '@type': 'ListItem',
       position: 2,
       name: route.path.split('/')[1] || '內容',
-      item: `${siteUrl.replace(/\/$/, '')}/${route.path.split('/')[1]}`
+      item: `${siteUrl.replace(/\/$/, '')}/${route.path.split('/')[1]}/`
     },
-    { '@type': 'ListItem', position: 3, name: props.entry.title, item: `${siteUrl.replace(/\/$/, '')}${route.path}` }
+    { '@type': 'ListItem', position: 3, name: props.entry.title, item: canonicalPageUrl(siteUrl, route.path) }
   ]
 })
 const renderedEntry = computed(() => readerBody(props.entry))
@@ -51,7 +52,7 @@ useHead(() => ({
             description: props.entry.description,
             datePublished: props.entry.date,
             dateModified: props.entry.updated || props.entry.date,
-            mainEntityOfPage: `${siteUrl.replace(/\/$/, '')}${route.path}`,
+            mainEntityOfPage: canonicalPageUrl(siteUrl, route.path),
             author: { '@id': `${siteUrl.replace(/\/$/, '')}/#aceykn` },
             publisher: { '@id': `${siteUrl.replace(/\/$/, '')}/#aceykn` },
             isAccessibleForFree: true
@@ -69,7 +70,7 @@ useSeoMeta({
   ogTitle: () => props.entry.title,
   ogDescription: () => props.entry.description,
   ogType: 'article',
-  ogUrl: () => `${siteUrl.replace(/\/$/, '')}${route.path}`,
+  ogUrl: () => canonicalPageUrl(siteUrl, route.path),
   ogImage: () => absoluteUrl(props.entry.cover || '/og-image.png'),
   twitterCard: 'summary_large_image'
 })

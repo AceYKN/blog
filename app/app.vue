@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { canonicalPageUrl } from '~~/lib/content-identity.mjs'
 // Cloudflare Web Analytics (cookie-free). Only injected when a beacon token is
 // configured via NUXT_PUBLIC_CF_BEACON_TOKEN, so local dev stays clean.
 const { cloudflareBeaconToken } = useRuntimeConfig().public
 const route = useRoute()
 const { siteUrl } = useRuntimeConfig().public
-const canonicalUrl = computed(() => `${siteUrl.replace(/\/$/, '')}${route.path}`)
+const canonicalUrl = computed(() => canonicalPageUrl(siteUrl, route.path))
 
 useHead(() => ({
   link: [
@@ -25,7 +26,7 @@ useHead(() => ({
             '@type': 'WebSite',
             '@id': `${siteUrl.replace(/\/$/, '')}/#website`,
             name: 'AceYKN Blog',
-            alternateName: 'blog',
+            alternateName: 'AceYKN 的筆記',
             url: `${siteUrl.replace(/\/$/, '')}/`,
             inLanguage: 'zh-Hant'
           },

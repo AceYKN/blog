@@ -1,7 +1,10 @@
 <script setup lang="ts">
 const { data: articles } = await useArticles()
 const last = useContinueReading()
-useSeoMeta({ title: 'AceYKN 的筆記', description: '生活隨筆、技術文章、課程筆記和日程。', ogTitle: 'AceYKN 的筆記' })
+const title = 'AceYKN 的筆記｜技術文章、課程筆記與生活隨筆'
+const description = 'AceYKN 的個人部落格，分享程式開發經驗、開源專案與生活隨筆，整理操作系統、資料庫、演算法和德語學習筆記。'
+useHead({ titleTemplate: null })
+useSeoMeta({ title, description, ogTitle: title, ogDescription: description })
 </script>
 
 <template>

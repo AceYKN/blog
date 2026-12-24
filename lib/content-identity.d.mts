@@ -11,3 +11,4 @@ export function sourceFileForEntry(entry: SourceEntry): string
 export function publicContentUrl(entry: SourceEntry): string
 export function tagUrl(tag: string): string
 export function compareContentOrder(left: { path: string; order?: number }, right: { path: string; order?: number }): number
+export function canonicalPageUrl(siteUrl: string, path: string): string

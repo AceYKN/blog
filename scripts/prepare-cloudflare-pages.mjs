@@ -8,13 +8,18 @@ const aliasDirectory = resolve(outputDirectory, '__content_index')
 if (relative(resolve(outputDirectory), aliasDirectory) !== '__content_index') throw new Error('Invalid generated alias directory')
 await rm(aliasDirectory, { recursive: true, force: true })
 
-// Cloudflare Pages enables its SPA fallback only when the published output
-// does not contain a top-level 404.html file. Replace cached redirect rules:
-// Nuxt can reuse its output directory between builds.
-// GitHub Pages adds its own fallback in the deployment workflow afterwards.
-await Promise.all([rm(join(outputDirectory, '404.html'), { force: true }), rm(join(outputDirectory, '_redirects'), { force: true })])
+// A root 404 prevents Pages from serving the homepage with status 200 for unknown URLs.
+await rm(join(outputDirectory, '_redirects'), { force: true })
 
 if (normalizeBaseURL(process.env.NUXT_APP_BASE_URL || '/') === '/') {
+  await writeFile(
+    join(outputDirectory, '404.html'),
+    `<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>找不到頁面 · AceYKN Blog</title>
+<style>body{max-width:36rem;margin:15vh auto;padding:1rem;font:1.125rem/1.8 system-ui;color:#25342b;background:#f5f1e6}a{color:inherit}</style></head>
+<body><main><h1>找不到頁面</h1><p>這個網址可能已經變更，或是頁面已移除。</p><a href="/">回首頁</a> · <a href="/articles/">全部文章</a> · <a href="/library/">課程筆記</a></main></body></html>`
+  )
   const documents = collectContent()
   const urls = new Set(documents.map((document) => document.url))
   const rules = []

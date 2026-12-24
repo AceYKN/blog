@@ -119,6 +119,8 @@ if (scope === '--dist') {
     }
   }
   if (normalizeBaseURL(process.env.NUXT_APP_BASE_URL || '/') === '/') {
+    const notFound = await readFile(join(outputDirectory, '404.html'), 'utf8')
+    if (!notFound.includes('name="robots" content="noindex"')) failures.push('Missing noindex on the Cloudflare 404 page')
     const rules = new Map(
       (await readFile(join(outputDirectory, '_redirects'), 'utf8'))
         .trim()
@@ -156,14 +158,20 @@ if (scope === '--dist') {
   }
   const sitemap = await readFile(join(outputDirectory, 'sitemap.xml'), 'utf8')
   const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => decodeText(match[1]))
-  const paths = locations.map((location) => decodeURIComponent(new URL(location).pathname))
-  for (const route of [...contentRoutes.map((entry) => entry.route), ...tagRoutes.map(decodeURIComponent)]) {
+  if (!locations.some((location) => new URL(location).pathname === '/')) failures.push('Homepage missing from sitemap')
+  if (locations.some((location) => !location.endsWith('/'))) failures.push('Sitemap must use directory URLs with trailing slashes')
+  const paths = locations.map((location) => decodeURIComponent(new URL(location).pathname).replace(/\/$/, '') || '/')
+  for (const route of [...contentRoutes.filter(({ empty }) => !empty).map((entry) => entry.route), ...tagRoutes.map(decodeURIComponent)]) {
     if (!paths.includes(route)) failures.push(`${route}: missing from sitemap`)
   }
   if (new Set(paths).size !== paths.length) failures.push('Sitemap contains duplicate URLs')
-  for (const path of paths) {
+  for (const [i, path] of paths.entries()) {
     try {
-      await access(join(outputDirectory, path.replace(/^\//, ''), 'index.html'))
+      const html = await readFile(join(outputDirectory, path.replace(/^\//, ''), 'index.html'), 'utf8')
+      const canonical = html.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/i)?.[1]
+      if (!canonical || decodeText(canonical) !== locations[i])
+        failures.push(`${path}: sitemap and canonical disagree (${canonical}, ${locations[i]})`)
+      if (/<meta[^>]+name="robots"[^>]+content="[^"]*noindex/i.test(html)) failures.push(`${path}: sitemap includes noindex page`)
     } catch {
       failures.push(`${path}: sitemap points to missing HTML (check URL encoding)`)
     }

@@ -1,3 +1,4 @@
+import { canonicalPageUrl } from './lib/content-identity.mjs'
 import { contentRoutes, tagRoutes } from './scripts/content-routes.mjs'
 import { staticDependencyBoundary } from './scripts/audit-policy.mjs'
 
@@ -6,7 +7,7 @@ const baseURL = process.env.NUXT_APP_BASE_URL || '/'
 const pwaEnabled = process.env.NUXT_PUBLIC_PWA_ENABLED !== 'false'
 const publicAsset = (path: string) => `${baseURL.endsWith('/') ? baseURL : `${baseURL}/`}${path.replace(/^\/+/, '')}`
 const sitePageRoutes = ['/', '/photos', '/articles', '/about', '/schedule', '/library', '/essays', '/tech', '/projects']
-const canonical = (path: string) => new URL(`${siteUrl}${path}`).href
+const canonical = (path: string) => canonicalPageUrl(siteUrl, path)
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-07-12',
@@ -28,7 +29,8 @@ export default defineNuxtConfig({
   // Override in production via NUXT_PUBLIC_SITE_URL.
   site: {
     url: siteUrl,
-    name: 'blog',
+    trailingSlash: true,
+    name: 'AceYKN Blog',
     description: '學習筆記、文章與工作紀錄。',
     defaultLocale: 'zh-Hant'
   },
@@ -39,8 +41,8 @@ export default defineNuxtConfig({
     baseURL,
     head: {
       htmlAttrs: { lang: 'zh-Hant' },
-      title: 'blog',
-      titleTemplate: '%s · blog',
+      title: 'AceYKN Blog',
+      titleTemplate: '%s · AceYKN Blog',
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: publicAsset('/favicon.svg') },
         { rel: 'icon', type: 'image/png', sizes: '64x64', href: publicAsset('/favicon.png') },
@@ -58,9 +60,9 @@ export default defineNuxtConfig({
         { name: 'theme-color', content: '#f5f1e6' },
         { name: 'google-site-verification', content: 'fK_ZazKGBmk9Zu5OsiJAVEoaJCHqy4os1J3_6CmJyLo' },
         { property: 'og:type', content: 'website' },
-        { property: 'og:site_name', content: 'blog' },
+        { property: 'og:site_name', content: 'AceYKN Blog' },
         { property: 'og:locale', content: 'zh_Hant' },
-        { property: 'og:title', content: 'blog' },
+        { property: 'og:title', content: 'AceYKN Blog' },
         { property: 'og:description', content: '學習筆記、文章與工作紀錄。' },
         { property: 'og:image', content: `${siteUrl}/og-image.png` },
         // No twitter:title/description: Twitter/X falls back to og:title/og:description
@@ -112,7 +114,7 @@ export default defineNuxtConfig({
       // Absolute canonical URLs keep the /blog/ mirror's sitemap aligned with
       // its canonical tags instead of adding the mirror base to the primary host.
       ...sitePageRoutes.map((route) => ({ loc: canonical(route), _encoded: true })),
-      ...contentRoutes.map(({ route, lastmod }) => ({ loc: canonical(route), lastmod, _encoded: true })),
+      ...contentRoutes.filter(({ empty }) => !empty).map(({ route, lastmod }) => ({ loc: canonical(route), lastmod, _encoded: true })),
       ...tagRoutes.map((route) => ({ loc: canonical(route), _encoded: true }))
     ]
   },
